@@ -521,6 +521,8 @@ body.home .hero-side .fig:nth-child(2){background:rgba(176,144,90,.9)}
 body.home .hero-side .fig:nth-child(3){background:rgba(221,203,166,.9)}
 body.home :is(.hero-main,.hero-side .fig){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.home .copertina{display:none}
+body.home footer{color:#DDD6C7;border-top-color:rgba(244,239,230,.32);text-shadow:0 1px 8px rgba(0,0,0,.5)}
+body.home footer a{color:inherit}
 </style>
 
 </head>
@@ -547,8 +549,8 @@ body.home .copertina{display:none}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=eaf8cacb20e0"></script>
-<script src="archivio.js?v=eaf8cacb20e0"></script>
+<script src="config.js?v=560ffcb0a2e8"></script>
+<script src="archivio.js?v=560ffcb0a2e8"></script>
 <script>
 (function(){
 'use strict';
@@ -1802,7 +1804,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'eaf8cacb20e0';
+  var V = '560ffcb0a2e8';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
