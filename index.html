@@ -570,8 +570,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=f146b06f6021"></script>
-<script src="archivio.js?v=f146b06f6021"></script>
+<script src="config.js?v=5e195e8a8669"></script>
+<script src="archivio.js?v=5e195e8a8669"></script>
 <script>
 (function(){
 'use strict';
@@ -1171,7 +1171,7 @@ function vOggi(){
   return [
     h('section', { class:'intro' },
       h('div', { class:'intro-text' },
-        h('p', { class:'eyebrow' }, [op.codice, op.citta, op.zona].filter(Boolean).join(' · ')),
+        h('p', { class:'eyebrow' }, [S.canEdit ? op.codice : null, op.citta, op.zona].filter(Boolean).join(' · ')),
         h('h1', { class:'compact' }, op.nome),
         h('p', { class:'live' }, h('i', {}), 'Dati in tempo reale', quando() ? ' · ' + quando() : '')),
       h('div', { class:'intro-side' }, op.stato ? pill('gold', op.stato) : null, S.canEdit ? btn('Modifica dati', editOp, 'ghost') : null)),
@@ -1825,7 +1825,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'f146b06f6021';
+  var V = '5e195e8a8669';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
