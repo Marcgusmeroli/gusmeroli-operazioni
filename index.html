@@ -521,15 +521,16 @@ body.home :is(details.acc,.blocco-op) details.acc,body.home :is(details.acc,.blo
 body.home .hero{grid-template-columns:minmax(0,1fr)}
 body.home .hero-main{position:relative;isolation:isolate;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:center;text-align:center;padding:44px 24px;--ok:#0E9F4F}
 body.home .hero-main::before{content:"";position:absolute;inset:0;z-index:-1;
-  background:radial-gradient(ellipse farthest-side at center,rgba(255,255,255,.92) 0,rgba(255,255,255,.84) 28%,rgba(255,255,255,.6) 52%,rgba(255,255,255,.3) 74%,rgba(255,255,255,.1) 90%,rgba(255,255,255,0) 100%);
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
-  -webkit-mask-image:radial-gradient(ellipse farthest-side at center,#000 0,#000 40%,rgba(0,0,0,.5) 72%,transparent 100%);mask-image:radial-gradient(ellipse farthest-side at center,#000 0,#000 40%,rgba(0,0,0,.5) 72%,transparent 100%)}
+  background:radial-gradient(ellipse farthest-side at center,rgba(255,255,255,.92) 0,rgba(255,255,255,.9) 42%,rgba(255,255,255,.74) 60%,rgba(255,255,255,.46) 76%,rgba(255,255,255,.18) 90%,rgba(255,255,255,0) 100%)}
+body.home main .hero-main .v{color:#0BA34E}
+body.home .hero-main .n{max-width:30ch}
 body.home .hero-main .v{font-size:clamp(46px,7vw,76px)}
 body.home .hero-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 body.home .hero-side .fig{text-align:center;align-items:center}
 body.home .hero-side .fig:first-child .v{font-size:clamp(22px,2.6vw,28px)}
 @media (max-width:640px){
-  body.home .hero-main{padding:30px 12px}
+  body.home .hero-main{padding:44px 12px}
+  body.home .hero-main .n{max-width:22ch}
   body.home .hero-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   body.home .hero-side .fig,body.home .hero-side .fig + .fig{padding:12px 14px;text-align:left;align-items:stretch}
   body.home .hero-side .fig:nth-child(2){order:3;grid-column:1 / -1}
@@ -569,8 +570,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=bbe02de4cf09"></script>
-<script src="archivio.js?v=bbe02de4cf09"></script>
+<script src="config.js?v=b1b8c5481b66"></script>
+<script src="archivio.js?v=b1b8c5481b66"></script>
 <script>
 (function(){
 'use strict';
@@ -1824,7 +1825,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'bbe02de4cf09';
+  var V = 'b1b8c5481b66';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
