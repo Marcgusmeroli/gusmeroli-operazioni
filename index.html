@@ -502,26 +502,29 @@ dialog .field input,dialog .field select,dialog .field textarea{background:var(-
   table.recap tr.forte{background:var(--tint);padding-inline:10px}
   table.recap tr.forte td,table.recap tr.forte td:first-child{background:transparent;padding-left:0}
 }
-/* ---------- pagina iniziale: il render a tutto schermo dietro, velato di nero; testata trasparente col logo bianco; riquadri semitrasparenti ---------- */
+/* ---------- pagina iniziale: il render a tutto schermo dietro, appena velato; testata trasparente col logo bianco; riquadri in vetro bianco ---------- */
 body.home{background:transparent}
 body.home::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;
-  background:linear-gradient(180deg,rgba(11,11,11,.68) 0,rgba(11,11,11,.44) 260px,rgba(11,11,11,.52) 100%),url(sfondo.jpg) center/cover no-repeat}
+  background:linear-gradient(180deg,rgba(11,11,11,.62) 0,rgba(11,11,11,.26) 420px,rgba(11,11,11,.26) calc(100% - 240px),rgba(11,11,11,.5) 100%),url(sfondo.jpg) center/cover no-repeat}
 body.home .band{background:transparent;border-bottom-color:transparent}
-body.home main{color:#F4EFE6;--ink:#F4EFE6;--ink2:#DDD6C7;--line:rgba(244,239,230,.32);--sand:#CFC6B4;--gold:#E6CF9C;--ok:#A9D1BA;--crit:#EDB1AB;--bg:#141414;--panel:rgba(255,255,255,.86)}
-body.home main :is(h1,h2,.lede,.eyebrow,.live){text-shadow:0 1px 12px rgba(0,0,0,.45)}
-body.home main :is(.tile,.panel,.prossimo,.empty,.notice,.interno,details.acc){color:#141414;text-shadow:none;--ink:#141414;--ink2:#5F5A50;--line:#DDD5C5;--sand:#9A917F;--gold:#7D6337;--ok:#2F6B4F;--crit:#A8322A;--bg:#F4EFE6;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-body.home main :is(.tile,.panel,.prossimo,.empty,.notice,.interno,details.acc) :is(h1,h2,.lede,.eyebrow,.live){text-shadow:none}
-body.home .interno{background:rgba(244,239,230,.9);border-color:var(--sand)}
-body.home details.acc,body.home details.acc:last-child{background:var(--panel);border:0;padding-inline:18px;margin-top:10px}
-body.home details.acc details.acc{background:transparent;padding-inline:0;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid var(--line)}
-body.home .hero-main{background:rgba(20,20,20,.84)}
-body.home .hero-side .fig:nth-child(1){background:rgba(59,48,35,.86)}
-body.home .hero-side .fig:nth-child(2){background:rgba(176,144,90,.9)}
-body.home .hero-side .fig:nth-child(3){background:rgba(221,203,166,.9)}
-body.home :is(.hero-main,.hero-side .fig){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.home main{color:#F4EFE6;--ink:#F4EFE6;--ink2:#EDE7DA;--line:rgba(244,239,230,.4);--sand:#DDD6C7;--gold:#F0DDB0;--ok:#BFE0CC;--crit:#F2BDB7;--bg:#141414;--panel:rgba(255,255,255,.7)}
+body.home main :is(h1,h2,h4,.lede,.eyebrow,.live){text-shadow:0 1px 10px rgba(0,0,0,.55)}
+body.home main :is(.tile,.panel,.prossimo,.empty,.notice,.interno,details.acc,.blocco-op,.hero-main,.hero-side .fig){color:#141414;text-shadow:none;--ink:#141414;--ink2:#4A463E;--line:rgba(20,20,20,.14);--sand:#7F7767;--gold:#6B5326;--ok:#2F6B4F;--crit:#8C2F2F;--bg:#F4EFE6;
+  -webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1)}
+body.home main :is(.tile,.panel,.prossimo,.empty,.notice,.interno,details.acc,.blocco-op,.hero-main,.hero-side .fig) :is(h1,h2,h4,.lede,.eyebrow,.live){text-shadow:none}
+body.home .interno{background:rgba(255,255,255,.62);border-color:rgba(20,20,20,.25)}
+body.home details.acc,body.home details.acc:last-child,body.home .blocco-op{background:var(--panel);border:0;padding-inline:18px;margin-top:10px}
+body.home .blocco-op{padding-block:20px 6px;margin-top:0}
+body.home :is(details.acc,.blocco-op) details.acc,body.home :is(details.acc,.blocco-op) details.acc:last-child{background:transparent;padding-inline:0;margin-top:0;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid var(--line)}
+/* i numeri chiave: giochi di bianco, dal più pieno al più trasparente */
+body.home .hero-main{background:rgba(255,255,255,.9);border-left-color:var(--gold-fill)}
+body.home .hero-side .fig:nth-child(1){background:rgba(255,255,255,.78)}
+body.home .hero-side .fig:nth-child(2){background:rgba(255,255,255,.66)}
+body.home .hero-side .fig:nth-child(3){background:rgba(255,255,255,.54)}
+body.home :is(.hero-main,.hero-side .fig) .l{color:#6B5326}
+body.home .tile.buono{background:rgba(225,235,223,.8)}
 body.home .copertina{display:none}
-body.home footer{color:#DDD6C7;border-top-color:rgba(244,239,230,.32);text-shadow:0 1px 8px rgba(0,0,0,.5)}
+body.home footer{color:#EDE7DA;border-top-color:rgba(244,239,230,.4);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 body.home footer a{color:inherit}
 </style>
 
@@ -549,8 +552,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=560ffcb0a2e8"></script>
-<script src="archivio.js?v=560ffcb0a2e8"></script>
+<script src="config.js?v=567c75403b5b"></script>
+<script src="archivio.js?v=567c75403b5b"></script>
 <script>
 (function(){
 'use strict';
@@ -1288,7 +1291,7 @@ function vConti(){
 /* in fondo a Oggi: chi è l'operazione (si legge una volta, non serve una voce di menu) */
 function blocchiOperazione(){
   var op = S.op;
-  return h('section', {},
+  return h('section', { class:'blocco-op' },
     h('h2', {}, 'L’operazione'),
     op.descrizione ? h('p', { class:'lede' }, op.descrizione) : null,
     h('div', {},
@@ -1804,7 +1807,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '560ffcb0a2e8';
+  var V = '567c75403b5b';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
