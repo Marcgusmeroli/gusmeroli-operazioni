@@ -520,9 +520,9 @@ body.home :is(details.acc,.blocco-op) details.acc,body.home :is(details.acc,.blo
 /* utile atteso al centro: bianco pieno in mezzo che sfuma fino a sparire verso i bordi */
 body.home .hero{grid-template-columns:minmax(0,1fr)}
 body.home .hero-main{position:relative;isolation:isolate;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:center;text-align:center;padding:44px 24px;--ok:#0E9F4F}
-body.home .hero-main::before{content:"";position:absolute;inset:0;z-index:-1;
-  background:radial-gradient(ellipse farthest-side at center,rgba(255,255,255,.92) 0,rgba(255,255,255,.9) 42%,rgba(255,255,255,.74) 60%,rgba(255,255,255,.46) 76%,rgba(255,255,255,.18) 90%,rgba(255,255,255,0) 100%)}
-body.home main .hero-main .v{color:#0BA34E}
+body.home .hero-main{-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);
+  background:radial-gradient(ellipse farthest-corner at center,rgba(255,255,255,.9) 0,rgba(255,255,255,.58) 100%)}
+body.home main .hero-main .v{color:#00B548}
 body.home .hero-main .n{max-width:30ch}
 body.home .hero-main .v{font-size:clamp(46px,7vw,76px)}
 body.home .hero-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -570,8 +570,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=b1b8c5481b66"></script>
-<script src="archivio.js?v=b1b8c5481b66"></script>
+<script src="config.js?v=989a4e631de0"></script>
+<script src="archivio.js?v=989a4e631de0"></script>
 <script>
 (function(){
 'use strict';
@@ -1825,7 +1825,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'b1b8c5481b66';
+  var V = '989a4e631de0';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
