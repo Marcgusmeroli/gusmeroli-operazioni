@@ -519,18 +519,18 @@ body.home :is(details.acc,.blocco-op) details.acc,body.home :is(details.acc,.blo
 /* i numeri chiave: giochi di bianco, dal più pieno al più trasparente */
 /* utile atteso al centro: bianco pieno in mezzo che sfuma fino a sparire verso i bordi */
 body.home .hero{grid-template-columns:minmax(0,1fr)}
-body.home .hero-main{position:relative;isolation:isolate;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:center;text-align:center;padding:44px 24px;--ok:#0E9F4F}
+body.home .hero-main{position:relative;isolation:isolate;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:center;text-align:center;padding:32px 24px;--ok:#0E9F4F}
 body.home .hero-main{-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);
   background:radial-gradient(ellipse farthest-corner at center,rgba(255,255,255,.9) 0,rgba(255,255,255,.58) 100%)}
 body.home main .hero-main .v{color:#00B548}
-body.home .hero-main .n{max-width:30ch}
+body.home .hero-main .n{max-width:none;white-space:nowrap}
 body.home .hero-main .v{font-size:clamp(46px,7vw,76px)}
 body.home .hero-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 body.home .hero-side .fig{text-align:center;align-items:center}
 body.home .hero-side .fig:first-child .v{font-size:clamp(22px,2.6vw,28px)}
 @media (max-width:640px){
-  body.home .hero-main{padding:26px 14px}
-  body.home .hero-main .n{max-width:none}
+  body.home .hero-main{padding:22px 8px}
+  body.home .hero-main .n{font-size:min(13px,3.3vw)}
   body.home .hero-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   body.home .hero-side .fig,body.home .hero-side .fig + .fig{padding:12px 14px;text-align:left;align-items:stretch}
   body.home .hero-side .fig:nth-child(2){order:3;grid-column:1 / -1}
@@ -570,8 +570,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=375d8bc0271f"></script>
-<script src="archivio.js?v=375d8bc0271f"></script>
+<script src="config.js?v=f146b06f6021"></script>
+<script src="archivio.js?v=f146b06f6021"></script>
 <script>
 (function(){
 'use strict';
@@ -1825,7 +1825,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '375d8bc0271f';
+  var V = 'f146b06f6021';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
