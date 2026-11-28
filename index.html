@@ -542,6 +542,8 @@ body.home .hero-side .fig:nth-child(3){background:rgba(255,255,255,.54)}
 body.home :is(.hero-main,.hero-side .fig) .l{color:#6B5326}
 body.home .tile.buono{background:rgba(225,235,223,.8)}
 body.home .copertina{display:none}
+body.home main :is(.tile,.panel,.prossimo,.empty,.notice,.interno,details.acc,.blocco-op,.hero-main,.hero-side .fig){border-radius:12px}
+body.home :is(details.acc,.blocco-op) details.acc{border-radius:0}
 body.home footer{color:#EDE7DA;border-top-color:rgba(244,239,230,.4);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 body.home footer a{color:inherit}
 </style>
@@ -570,8 +572,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=5e195e8a8669"></script>
-<script src="archivio.js?v=5e195e8a8669"></script>
+<script src="config.js?v=2b808590ae2b"></script>
+<script src="archivio.js?v=2b808590ae2b"></script>
 <script>
 (function(){
 'use strict';
@@ -1825,7 +1827,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '5e195e8a8669';
+  var V = '2b808590ae2b';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
