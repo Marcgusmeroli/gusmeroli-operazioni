@@ -503,7 +503,7 @@ dialog .field input,dialog .field select,dialog .field textarea{background:var(-
   table.recap tr.forte td,table.recap tr.forte td:first-child{background:transparent;padding-left:0}
 }
 /* ---------- pagina iniziale: il render a tutto schermo dietro, velato di nero; testata trasparente col logo bianco; riquadri semitrasparenti ---------- */
-body.home{background:#1A1714}
+body.home{background:transparent}
 body.home::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;
   background:linear-gradient(180deg,rgba(11,11,11,.68) 0,rgba(11,11,11,.44) 260px,rgba(11,11,11,.52) 100%),url(sfondo.jpg) center/cover no-repeat}
 body.home .band{background:transparent;border-bottom-color:transparent}
@@ -547,8 +547,8 @@ body.home .copertina{display:none}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=7a65daf56e6b"></script>
-<script src="archivio.js?v=7a65daf56e6b"></script>
+<script src="config.js?v=eaf8cacb20e0"></script>
+<script src="archivio.js?v=eaf8cacb20e0"></script>
 <script>
 (function(){
 'use strict';
@@ -1802,7 +1802,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '7a65daf56e6b';
+  var V = 'eaf8cacb20e0';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
