@@ -530,7 +530,13 @@ body.vetro .tile.buono{background:rgba(60,140,95,.22)}
 body.vetro .btn{border-radius:999px;border-color:rgba(255,255,255,.3);color:var(--ink);background:rgba(255,255,255,.06)}
 body.vetro .btn:hover{background:#C9A96A;border-color:#C9A96A;color:#141414}
 body.vetro .btn.doc{border-radius:18px}
-body.vetro .briciole .indietro{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:999px}
+body.vetro .briciole .indietro{display:inline-flex;align-items:center;gap:10px;min-height:0;font-size:14px;padding:6px 18px 6px 6px;background:rgba(255,255,255,.08);color:var(--ink);border:1px solid rgba(255,255,255,.16);border-radius:999px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:background .25s,border-color .25s,transform .25s}
+body.vetro .briciole .indietro:hover{background:rgba(201,169,106,.22);border-color:#C9A96A}
+body.vetro .briciole .indietro:active{transform:scale(.96)}
+body.vetro .briciole .indietro .torna-ico{width:32px;height:32px}
+body.vetro .link{text-decoration:none;border-bottom:1px solid rgba(201,169,106,.5);transition:color .2s,border-color .2s}
+body.vetro .link:hover{color:#F4EFE6;border-bottom-color:#F4EFE6}
 body.vetro .steps span{border-radius:99px;background:rgba(255,255,255,.14)}
 body.vetro .steps .fatto{background:#F4EFE6}
 body.vetro .steps .in-corso{background:#C9A96A;box-shadow:0 0 10px rgba(201,169,106,.7)}
@@ -587,8 +593,8 @@ body.vetro footer a,body.vetro footer .esci{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=94ab737d17d7"></script>
-<script src="archivio.js?v=94ab737d17d7"></script>
+<script src="config.js?v=4459eaab99ad"></script>
+<script src="archivio.js?v=4459eaab99ad"></script>
 <script>
 (function(){
 'use strict';
@@ -1699,7 +1705,10 @@ function vDocumenti(){
     return ico;
   }
   var briciole = pezzi.length ? h('nav', { class:'briciole', 'aria-label':'Percorso' },
-    h('button', { type:'button', class:'indietro', onclick:function(){ apri(pezzi.slice(0, -1).join('/')); } }, '‹ Indietro'),
+    (function(){
+      var ico = sv('svg', { viewBox:'0 0 24 24', 'aria-hidden':'true' }); ico.appendChild(sv('path', { d:'M19 12H5M11 6l-6 6 6 6' }));
+      return h('button', { type:'button', class:'indietro', onclick:function(){ apri(pezzi.slice(0, -1).join('/')); } }, h('span', { class:'torna-ico' }, ico), 'Indietro');
+    })(),
     h('div', { class:'dove' },
       h('button', { type:'button', class:'link', onclick:function(){ apri(''); } }, 'Documenti'),
       pezzi.map(function(k, i){
@@ -1899,7 +1908,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '94ab737d17d7';
+  var V = '4459eaab99ad';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
