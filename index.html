@@ -566,6 +566,66 @@ body.vetro footer a,body.vetro footer .esci{color:inherit}
   body.vetro .hero-side .fig:nth-child(2){order:3;grid-column:1 / -1}
   body.vetro .hero-side .fig .v,body.vetro .hero-side .fig:first-child .v{font-size:24px}
 }
+/* tabelle, movimenti, aggiornamenti e fasi: tutto dentro riquadri */
+body.vetro table{border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+body.vetro th,body.vetro td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+body.vetro th:first-child,body.vetro td:first-child{padding-left:18px}
+body.vetro th{border-bottom-color:rgba(255,255,255,.2);color:#C9A96A}
+body.vetro tbody tr:last-child td,body.vetro tfoot tr:last-child td{border-bottom:0}
+body.vetro tbody tr{transition:background .2s}
+body.vetro tbody tr:hover{background:rgba(255,255,255,.04)}
+body.vetro tfoot td{font-weight:700;border-top:1px solid rgba(255,255,255,.2)}
+body.vetro .rows{gap:10px}
+body.vetro .row{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px 18px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s}
+body.vetro .row:hover{transform:translateY(-2px);border-color:rgba(201,169,106,.5)}
+body.vetro .chip{border-radius:999px;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--ink2);transition:background .2s,color .2s}
+body.vetro .chip[aria-pressed="true"]{background:#C9A96A;border-color:#C9A96A;color:#141414}
+body.vetro .tiles.soci{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+body.vetro .tiles.soci .coppia{display:flex;gap:24px;font-family:var(--serif);font-size:18px;font-variant-numeric:tabular-nums}
+body.vetro .tiles.soci .coppia span{display:flex;flex-direction:column;gap:3px}
+body.vetro .coppia small{font-family:var(--sans);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+body.vetro .tile .l{color:#C9A96A}
+body.vetro .chart,body.vetro .gantt{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px 18px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+body.vetro main :is(details.acc,.panel,.blocco-op,.interno) :is(table,.chart,.gantt){background:transparent;border:0;border-radius:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.vetro main :is(details.acc,.panel,.blocco-op,.interno) :is(th,td):first-child{padding-left:0}
+/* aggiornamenti: una scheda per notizia, i documenti come collegamenti nel testo */
+body.vetro .entry,body.vetro .entry:last-child{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:20px 22px;margin-top:12px;
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s}
+body.vetro .entry:hover{border-color:rgba(201,169,106,.45)}
+body.vetro .entry .date{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9A96A}
+body.vetro .entry-head h3{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.15}
+body.vetro .entry-body p{color:var(--ink2);font-size:16px}
+body.vetro .entry-docs{flex-direction:column;gap:0;margin-top:4px;border-top:1px solid rgba(255,255,255,.1)}
+.doc-chip{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.1);color:var(--ink);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer;transition:color .2s,padding .25s}
+.doc-chip:last-child{border-bottom:0;padding-bottom:0}
+.doc-chip .ico{flex:none;width:20px;height:20px;fill:none;stroke:#C9A96A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.doc-chip .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.doc-chip .va{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.55;transition:transform .25s,opacity .25s}
+.doc-chip:hover{color:#C9A96A;padding-left:8px}
+.doc-chip:hover .va{transform:translate(3px,-3px);opacity:1}
+body.vetro .photos button{border-radius:12px}
+/* avanzamento: ogni fase una scheda che si apre */
+body.vetro .fase-blk{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px 18px;margin-top:10px;gap:0;
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:border-color .3s}
+body.vetro .fase-blk:hover{border-color:rgba(201,169,106,.45)}
+body.vetro .fase-blk.in-corso{border-color:rgba(201,169,106,.6);box-shadow:inset 3px 0 0 #C9A96A}
+body.vetro .fase-blk.fatto{opacity:.78}
+body.vetro .fase-blk.fatto:hover,body.vetro .fase-blk.fatto[open]{opacity:1}
+body.vetro .fase-head{grid-template-columns:44px minmax(0,1fr) auto;align-items:center}
+body.vetro .fase-head .n{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(255,255,255,.08);color:var(--ink2)}
+body.vetro .fase-blk.fatto .n{background:#F4EFE6;color:#141414}
+body.vetro .fase-blk.in-corso .n{background:#C9A96A;color:#141414}
+body.vetro .fase-head .muted.prose{display:none}
+body.vetro .fase-blk[open] .fase-head .muted.prose{display:block}
+body.vetro .tasks{margin:14px 0 0 0;border-top:1px solid rgba(255,255,255,.1)}
+body.vetro .task{border-top:0;border-bottom:1px solid rgba(255,255,255,.07);padding:10px 0}
+body.vetro .task:last-child{border-bottom:0}
+@media (max-width:640px){
+  body.vetro .fase-head{grid-template-columns:40px minmax(0,1fr)}
+  body.vetro .fase-meta{grid-column:1 / -1;justify-content:flex-start}
+  body.vetro th,body.vetro td,body.vetro th:first-child,body.vetro td:first-child{padding-inline:0}
+  body.vetro table{padding:6px 16px}
+}
 @media (prefers-reduced-motion:reduce){ body.vetro *{transition:none!important} }
 </style>
 
@@ -593,8 +653,8 @@ body.vetro footer a,body.vetro footer .esci{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=fd370ea37ad9"></script>
-<script src="archivio.js?v=fd370ea37ad9"></script>
+<script src="config.js?v=e8048f6c95b9"></script>
+<script src="archivio.js?v=e8048f6c95b9"></script>
 <script>
 (function(){
 'use strict';
@@ -1617,12 +1677,13 @@ function vCassa(){
     totPiano && Math.round(totPiano) !== Math.round(tot) ? h('p', { class:'notice warn' }, 'Il piano delle uscite (' + eur0(totPiano) + ') non coincide con il conto economico (' + eur0(tot) + ').') : null,
     ps.length ? h('section', {},
       h('h2', {}, 'Impegni e versamenti delle Proprietarie'),
-      tabella('', [th('Società'), th('Quota'), th('Impegno complessivo'), th('Versato'), th('Da versare')],
-        ps.map(function(p){
-          var imp = tot * (Number(p.quota) || 0) / 100, ver = c.perSoc[p.id] || 0;
-          return h('tr', {}, h('td', {}, p.nome), h('td', { class:'num' }, p.quota + '%'), h('td', { class:'num' }, eur0(imp)), h('td', { class:'num' }, eur(ver)), h('td', { class:'num' }, eur(imp - ver)));
-        }),
-        h('tr', {}, h('td', {}, 'Totale'), h('td', {}), h('td', { class:'num' }, eur0(tot)), h('td', { class:'num' }, eur(c.versato)), h('td', { class:'num' }, eur(tot - c.versato)))),
+      h('div', { class:'tiles soci' }, ps.map(function(p){
+        var imp = tot * (Number(p.quota) || 0) / 100, ver = c.perSoc[p.id] || 0;
+        return h('div', { class:'tile' }, h('span', { class:'l' }, p.nome + ' · ' + p.quota + '%'),
+          h('span', { class:'num big' }, eur0(imp)), h('span', { class:'n' }, 'impegno complessivo'),
+          barra(imp ? ver / imp * 100 : 0),
+          h('div', { class:'coppia' }, h('span', {}, h('small', {}, 'Versato'), eur0(ver)), h('span', {}, h('small', {}, 'Da versare'), eur0(imp - ver))));
+      })),
       S.op.accontoNota ? h('p', { class:'muted small prose' }, S.op.accontoNota) : null) : null,
     h('section', {},
       h('h2', {}, 'Budget e spesa effettiva'),
@@ -1741,10 +1802,12 @@ function pulsanteDoc(d){
   var url = httpUrl(d.link), f = d.file && d.file.id ? d.file : null;
   var ico = sv('svg', { class:'ico', viewBox:'0 0 24 24', 'aria-hidden':'true' });
   ico.appendChild(sv('path', { d:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6' }));
-  var testo = [ico, h('span', { class:'t' }, h('span', { class:'k' }, 'Documento'), d.titolo), h('span', { class:'go' }, 'Apri ›')];
-  if (f && /^image\//.test(f.tipo || '')) return h('button', { class:'btn doc', type:'button', onclick:function(){ lightbox(f.id); } }, testo);
-  if (f || url) return h('a', { class:'btn doc', href: f ? blob(f.id) : url, target:'_blank', rel:'noopener' }, testo);
-  return h('button', { class:'btn doc', type:'button', onclick:function(){ vai('documenti'); } }, testo);
+  var fr = sv('svg', { class:'va', viewBox:'0 0 24 24', 'aria-hidden':'true' });
+  fr.appendChild(sv('path', { d:'M7 17L17 7M9 7h8v8' }));
+  var testo = [ico, h('span', { class:'t' }, d.titolo), fr];
+  if (f && /^image\//.test(f.tipo || '')) return h('button', { class:'doc-chip', type:'button', onclick:function(){ lightbox(f.id); } }, testo);
+  if (f || url) return h('a', { class:'doc-chip', href: f ? blob(f.id) : url, target:'_blank', rel:'noopener' }, testo);
+  return h('button', { class:'doc-chip', type:'button', onclick:function(){ vai('documenti'); } }, testo);
 }
 function voceDiario(x){
   var richiamati = docRichiamati(x);
@@ -1908,7 +1971,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'fd370ea37ad9';
+  var V = 'e8048f6c95b9';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
