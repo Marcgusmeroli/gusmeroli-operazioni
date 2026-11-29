@@ -660,8 +660,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=e0078dd0f82f"></script>
-<script src="archivio.js?v=e0078dd0f82f"></script>
+<script src="config.js?v=2da5d73f74f0"></script>
+<script src="archivio.js?v=2da5d73f74f0"></script>
 <script>
 (function(){
 'use strict';
@@ -1981,7 +1981,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'e0078dd0f82f';
+  var V = '2da5d73f74f0';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
