@@ -327,11 +327,11 @@ function schermoOperazioni(){
         el('div', {}, el('small', {}, 'Capitale a piano'), capitale ? fEuro.format(capitale) : '–'),
         el('div', {}, el('small', {}, 'Ricavi previsti'), ricavi ? fEuro.format(ricavi) : '–'),
         el('div', {}, el('small', {}, 'Margine a piano'), ricavi && capitale ? fEuro.format(ricavi - capitale) : '–')) : null),
-    griglia,
     admin ? el('button', { type:'button', class:'hp-soc', onclick:apriSocieta },
       el('span', { class:'hp-ico' }, svg(PALAZZO)),
       el('span', { class:'hp-soc-t' }, el('small', {}, 'Solo amministratori'), el('strong', {}, 'Società'), el('span', {}, 'Movimenti, fatture e documenti di Gusmeroli S.R.L.')),
-      el('span', { class:'hp-vai' }, svg(FRECCIA))) : null);
+      el('span', { class:'hp-vai' }, svg(FRECCIA))) : null,
+    griglia);
   document.body.appendChild(el('div', { id:'accesso', class:'pagina' }, pagina));
 }
 function apriSocieta(){
