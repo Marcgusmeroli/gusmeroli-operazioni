@@ -270,6 +270,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .thumb.removed img{opacity:.25}
 .check{display:flex;gap:8px;align-items:center;font-size:13px}
 .check input{width:auto}
+#fg{width:min(1240px,calc(100% - 16px));height:calc(100dvh - 16px);max-width:none;max-height:none;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:#14120F;color:#F3EFE8;overflow:hidden}
+#fg[open]{display:flex;flex-direction:column}
+#fg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#fg .fg-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+#fg .fg-tit{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fg .fg-btn{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;transition:background .15s}
+#fg .fg-btn:hover{background:rgba(255,255,255,.14)}
+#fg .fg-fogli{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,.08)}
+#fg .fg-fogli:empty{display:none}
+#fg .fg-fogli button{flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid transparent;background:none;color:rgba(243,239,232,.65);font:inherit;font-size:13px;cursor:pointer}
+#fg .fg-fogli button.on{background:rgba(201,169,110,.18);border-color:rgba(201,169,110,.45);color:#F3EFE8}
+#fg .fg-corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0}
+#fg .fg-msg{padding:40px 20px;text-align:center;color:rgba(243,239,232,.7)}
+#fg table{border-collapse:collapse;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums;width:auto;margin:0;background:none}
+#fg td{border:1px solid rgba(255,255,255,.09);padding:6px 10px;min-width:44px;height:28px;max-width:420px;white-space:pre-wrap;vertical-align:top;color:#F3EFE8;background:none}
+#fg td.n{text-align:right;white-space:nowrap}
 #lb{width:min(1000px,calc(100% - 24px));background:var(--band);border:0}
 #lb img{display:block;max-width:100%;max-height:80vh;margin:auto}
 #lb .lb-bar{display:flex;justify-content:flex-end;padding:8px}
@@ -657,11 +673,12 @@ body.vetro .task:last-child{border-bottom:0}
 </div>
 
 <dialog id="dlg"></dialog>
+<dialog id="fg"><div class="fg-bar"><div class="fg-tit" id="fg-tit"></div><a class="fg-btn" id="fg-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="fg-btn" id="fg-close" type="button">Chiudi</button></div><div class="fg-fogli" id="fg-fogli"></div><div class="fg-corpo" id="fg-corpo"></div></dialog>
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=a4d6062288ff"></script>
-<script src="archivio.js?v=a4d6062288ff"></script>
+<script src="config.js?v=7ad2595dbf69"></script>
+<script src="archivio.js?v=7ad2595dbf69"></script>
 <script>
 (function(){
 'use strict';
@@ -1900,6 +1917,86 @@ function vDiario(){
 function lightbox(id){ $('#lb-img').src = blob(id); $('#lb').showModal(); }
 $('#lb-close').addEventListener('click', function(){ $('#lb').close(); });
 $('#lb').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
+/* ---------- fogli Excel: si aprono dentro la pagina, senza scaricarli ---------- */
+var XLSX_JS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function caricaXlsx(){
+  if (window.XLSX) return Promise.resolve();
+  return new Promise(function(ok, no){
+    var sc = document.createElement('script'); sc.src = XLSX_JS; sc.onload = function(){ ok(); }; sc.onerror = function(){ no(new Error('rete')); };
+    document.head.appendChild(sc);
+  });
+}
+function testoCella(c){
+  if (!c || c.v == null || c.t === 'z' || c.t === 'e') return '';
+  if (c.t === 'b') return c.v ? 'Sì' : 'No';
+  if (c.t !== 'n') return String(c.v);
+  var z = String(c.z || '');
+  if (z && z !== 'General' && XLSX.SSF.is_date(z)) {
+    var d = XLSX.SSF.parse_date_code(c.v);
+    if (d) return ('0' + d.d).slice(-2) + '/' + ('0' + d.m).slice(-2) + '/' + d.y;
+  }
+  if (z.indexOf('%') >= 0) return (c.v * 100).toLocaleString('it-IT', { maximumFractionDigits:2 }) + ' %';
+  var gruppi = z.indexOf(',') >= 0 || Math.abs(c.v) >= 10000;
+  var dec = /\.0+/.test(z) ? (z.match(/\.(0+)/)[1].length) : null;
+  var t = c.v.toLocaleString('it-IT', { useGrouping:gruppi, minimumFractionDigits: dec == null ? 0 : dec, maximumFractionDigits: dec == null ? 2 : dec });
+  return /€/.test(z) ? t + ' €' : t;
+}
+function tabellaFoglio(ws){
+  if (!ws || !ws['!ref']) return h('p', { class:'fg-msg' }, 'Questo foglio è vuoto.');
+  var r = XLSX.utils.decode_range(ws['!ref']), ultR = -1, ultC = -1, R, C;
+  r.e.r = Math.min(r.e.r, r.s.r + 3000); r.e.c = Math.min(r.e.c, r.s.c + 200);
+  for (R = r.s.r; R <= r.e.r; R++) for (C = r.s.c; C <= r.e.c; C++) {
+    if (testoCella(ws[XLSX.utils.encode_cell({ r:R, c:C })]) !== '') { if (R > ultR) ultR = R; if (C > ultC) ultC = C; }
+  }
+  if (ultR < 0) return h('p', { class:'fg-msg' }, 'Questo foglio è vuoto.');
+  var inizio = {}, coperte = {};
+  (ws['!merges'] || []).forEach(function(m){
+    inizio[m.s.r + ':' + m.s.c] = m;
+    for (var a = m.s.r; a <= m.e.r; a++) for (var b = m.s.c; b <= m.e.c; b++) if (a !== m.s.r || b !== m.s.c) coperte[a + ':' + b] = 1;
+  });
+  var corpo = h('tbody', {});
+  for (R = r.s.r; R <= ultR; R++) {
+    var tr = h('tr', {});
+    for (C = r.s.c; C <= ultC; C++) {
+      if (coperte[R + ':' + C]) continue;
+      var c = ws[XLSX.utils.encode_cell({ r:R, c:C })], td = h('td', { class: c && c.t === 'n' ? 'n' : '' }, testoCella(c)), m = inizio[R + ':' + C];
+      if (m) { td.rowSpan = Math.min(m.e.r, ultR) - m.s.r + 1; td.colSpan = Math.min(m.e.c, ultC) - m.s.c + 1; }
+      tr.appendChild(td);
+    }
+    corpo.appendChild(tr);
+  }
+  return h('table', {}, corpo);
+}
+function apriFoglio(url, titolo){
+  var corpo = $('#fg-corpo'), fogli = $('#fg-fogli');
+  $('#fg-tit').textContent = titolo || 'Foglio di calcolo';
+  $('#fg-dl').href = url;
+  fogli.replaceChildren(); corpo.replaceChildren(h('p', { class:'fg-msg' }, 'Apro il foglio…'));
+  if (!$('#fg').open) $('#fg').showModal();
+  caricaXlsx().then(function(){ return fetch(url); }).then(function(x){ if (!x.ok) throw new Error('file'); return x.arrayBuffer(); }).then(function(buf){
+    var wb = XLSX.read(new Uint8Array(buf), { type:'array', cellNF:true });
+    var nomi = wb.SheetNames.filter(function(n, i){ var s = (wb.Workbook && wb.Workbook.Sheets || [])[i]; return !(s && s.Hidden); });
+    if (!nomi.length) nomi = wb.SheetNames;
+    function mostra(n){
+      Array.prototype.forEach.call(fogli.children, function(b){ b.classList.toggle('on', b.textContent === n); });
+      corpo.replaceChildren(tabellaFoglio(wb.Sheets[n])); corpo.scrollTop = 0; corpo.scrollLeft = 0;
+    }
+    if (nomi.length > 1) nomi.forEach(function(n){ fogli.appendChild(h('button', { type:'button', onclick:function(){ mostra(n); } }, n)); });
+    mostra(nomi[0]);
+  }).catch(function(){
+    corpo.replaceChildren(h('p', { class:'fg-msg' }, 'Non riesco ad aprire il foglio qui dentro. Puoi scaricarlo con il pulsante «Scarica».'));
+  });
+}
+$('#fg-close').addEventListener('click', function(){ $('#fg').close(); });
+$('#fg').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
+document.addEventListener('click', function(e){
+  var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a || a.hasAttribute('data-scarica') || !/\.(xlsx|xlsm|xls|csv)$/i.test(a.href.split('?')[0].split('#')[0])) return;
+  e.preventDefault();
+  var t = a.querySelector('.t');
+  apriFoglio(a.href, ((t ? t.textContent : a.textContent) || '').trim());
+});
+
 
 /* ---------- disegno ---------- */
 function vai(v){ v = ALIAS[v] || v; if (v === 'documenti' && S.view === 'documenti') S.percorsoDoc = ''; try { location.hash = v; } catch (e) {} S.view = v; render(); window.scrollTo(0, 0); }
@@ -1981,7 +2078,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'a4d6062288ff';
+  var V = '7ad2595dbf69';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
