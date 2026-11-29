@@ -596,14 +596,15 @@ body.vetro .entry .date{font-family:var(--sans);font-size:11px;letter-spacing:.1
 body.vetro .entry-head h3{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.15}
 body.vetro .entry-head > .link{position:absolute;top:18px;right:22px}
 body.vetro .entry-body p{color:var(--ink2);font-size:16px}
-body.vetro .entry-docs{flex-direction:column;gap:0;margin-top:4px;border-top:1px solid rgba(255,255,255,.1)}
-.doc-chip{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.1);color:var(--ink);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer;transition:color .2s,padding .25s}
-.doc-chip:last-child{border-bottom:0;padding-bottom:0}
-.doc-chip .ico{flex:none;width:20px;height:20px;fill:none;stroke:#C9A96A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.doc-chip .t{flex:1;min-width:0;overflow-wrap:anywhere}
-.doc-chip .va{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.55;transition:transform .25s,opacity .25s}
-.doc-chip:hover{color:#C9A96A;padding-left:8px}
-.doc-chip:hover .va{transform:translate(3px,-3px);opacity:1}
+body.vetro .entry-docs{flex-direction:column;gap:8px;margin-top:6px}
+.doc-chip{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:14px;color:var(--ink);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer;
+  transition:background .25s,border-color .25s,transform .25s}
+.doc-chip .ico{flex:none;width:34px;height:34px;padding:7px;border-radius:10px;background:rgba(201,169,106,.18);fill:none;stroke:#C9A96A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.doc-chip .t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.doc-chip .va{flex:none;width:30px;height:30px;padding:7px;border-radius:50%;background:rgba(255,255,255,.08);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s,background .25s,color .25s}
+.doc-chip:hover{background:rgba(201,169,106,.14);border-color:#C9A96A;transform:translateY(-2px)}
+.doc-chip:hover .va{background:#C9A96A;color:#141414;transform:translate(2px,-2px)}
+.doc-chip:active{transform:scale(.99)}
 body.vetro .photos button{border-radius:12px}
 .graffetta{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#C9A96A;cursor:pointer;flex:none;transition:background .25s,color .25s,transform .25s}
 .graffetta svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -659,8 +660,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=d1d8008a5864"></script>
-<script src="archivio.js?v=d1d8008a5864"></script>
+<script src="config.js?v=7252d1cc00d6"></script>
+<script src="archivio.js?v=7252d1cc00d6"></script>
 <script>
 (function(){
 'use strict';
@@ -1980,7 +1981,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'd1d8008a5864';
+  var V = '7252d1cc00d6';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
