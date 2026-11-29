@@ -510,6 +510,8 @@ body.vetro{background:transparent;color:#F4EFE6;
   --ok:#7FD9A0; --ok-bg:rgba(60,140,95,.3); --warn:#E6BE7A; --warn-bg:rgba(160,110,30,.3); --crit:#F2A69E; --crit-bg:rgba(160,60,55,.32)}
 body.vetro::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;
   background:linear-gradient(180deg,rgba(11,11,11,.74) 0,rgba(11,11,11,.5) 340px,rgba(11,11,11,.58) 100%),var(--sfondo,none) center/cover no-repeat,#0B0B0B}
+body.vetro.scuro::before{background:linear-gradient(180deg,rgba(11,11,11,.9) 0,rgba(11,11,11,.84) 340px,rgba(11,11,11,.88) 100%),var(--sfondo,none) center/cover no-repeat,#0B0B0B}
+body.vetro.scuro{--panel:rgba(24,22,19,.72)}
 body.vetro .band{background:transparent;border-bottom-color:transparent}
 body.vetro main :is(h1,h2,.lede,.eyebrow,.live){text-shadow:0 1px 14px rgba(0,0,0,.5)}
 body.vetro main :is(.tile,.panel,.prossimo,.siamo-qui,.empty,.notice,.interno,.blocco-op,.hero-main,.hero-side .fig,.figures .fig,.voce-cartella,.btn.doc,.party,.schema .box,details.acc){background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;text-shadow:none;
@@ -585,8 +587,8 @@ body.vetro footer a,body.vetro footer .esci{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=3490e2effe0d"></script>
-<script src="archivio.js?v=3490e2effe0d"></script>
+<script src="config.js?v=94ab737d17d7"></script>
+<script src="archivio.js?v=94ab737d17d7"></script>
 <script>
 (function(){
 'use strict';
@@ -1823,6 +1825,7 @@ function render(){
   var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
   if (soc() && S.view !== 'documenti') S.view = 'cassa';
   document.body.classList.add('vetro');
+  document.body.classList.toggle('scuro', S.view !== 'oggi' || soc());
   document.body.style.setProperty('--sfondo', 'url("' + (sfondo ? (blob(sfondo) || sfondo) : 'sfondo.jpg') + '")');
   $('#nav').replaceChildren.apply($('#nav'), viste().map(function(v){
     var ico = sv('svg', { class:'ico', viewBox:'0 0 24 24', 'aria-hidden':'true' });
@@ -1896,7 +1899,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '3490e2effe0d';
+  var V = '94ab737d17d7';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
