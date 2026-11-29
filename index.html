@@ -505,7 +505,7 @@ dialog .field input,dialog .field select,dialog .field textarea{background:var(-
 /* ---------- pagina iniziale: il render a tutto schermo dietro, appena velato; testata trasparente col logo bianco; riquadri in vetro bianco ---------- */
 body.home{background:transparent}
 body.home::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;
-  background:linear-gradient(180deg,rgba(11,11,11,.62) 0,rgba(11,11,11,.26) 420px,rgba(11,11,11,.26) calc(100% - 240px),rgba(11,11,11,.5) 100%),url(sfondo.jpg) center/cover no-repeat}
+  background:linear-gradient(180deg,rgba(11,11,11,.62) 0,rgba(11,11,11,.26) 420px,rgba(11,11,11,.26) calc(100% - 240px),rgba(11,11,11,.5) 100%),var(--sfondo,none) center/cover no-repeat}
 body.home .band{background:transparent;border-bottom-color:transparent}
 body.home main{color:#F4EFE6;--ink:#F4EFE6;--ink2:#EDE7DA;--line:rgba(244,239,230,.4);--sand:#DDD6C7;--gold:#F0DDB0;--ok:#BFE0CC;--crit:#F2BDB7;--bg:#141414;--panel:rgba(255,255,255,.7)}
 body.home main :is(h1,h2,h4,.lede,.eyebrow,.live){text-shadow:0 1px 10px rgba(0,0,0,.55)}
@@ -572,8 +572,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=2b808590ae2b"></script>
-<script src="archivio.js?v=2b808590ae2b"></script>
+<script src="config.js?v=c19e15e0d9fe"></script>
+<script src="archivio.js?v=c19e15e0d9fe"></script>
 <script>
 (function(){
 'use strict';
@@ -947,7 +947,7 @@ function editVersamento(m){
 function editDoc(d){
   apriForm({ titolo: d ? 'Documento' : 'Nuovo documento', valori: d || { data: oggi() }, campi: [
     { k:'titolo', label:'Titolo', obbl:true },
-    { k:'categoria', label:'Cartella', tipo:'select', opzioni:CATEGORIE, meta:true },
+    { k:'categoria', label:'Cartella', tipo:'select', opzioni:categorie(), meta:true },
     { k:'sotto', label:'Sottocartella', meta:true, segnaposto:'es. 1 Proposta', aiuto:'Per una cartella dentro l’altra usa la barra: 1 Catasto/Planimetrie.' },
     { k:'data', label:'Data', tipo:'date' },
     { k:'link', label:'Link (Drive o altro)', tipo:'url', segnaposto:'https://…', aiuto:'In alternativa al file: incolla il link al documento.' },
@@ -1739,6 +1739,59 @@ function voceDiario(x){
         return b;
       })) : null));
 }
+/* ---------- Società: amministrazione, visibile solo agli amministratori ---------- */
+function soc(){ return !!(S.op && S.op.tipo === 'societa'); }
+function viste(){ return soc() ? [['cassa','Movimenti'],['documenti','Documenti']] : VIEWS; }
+function categorie(){
+  if (!soc() || !Array.isArray(S.op.cartelle)) return CATEGORIE;
+  var out = [];
+  S.op.cartelle.forEach(function(c){ var t = String(c).split('/')[0].trim(); if (t && out.indexOf(t) < 0) out.push(t); });
+  return out.concat(['Altro']);
+}
+var CAT_SOC = ['Costituzione e avvio','Commercialista e tasse','Banca','Assicurazioni','Software e servizi','Compensi di gestione','Rimborsi dalle operazioni','Soci','Altro'];
+function editMovSoc(m){
+  apriForm({ titolo: m ? 'Movimento' : 'Nuovo movimento', valori: m || { data: oggi(), verso:'uscita', stato:'pagato' }, campi: [
+    { k:'descrizione', label:'Descrizione', obbl:true, segnaposto:'es. Parcella per la costituzione' },
+    { k:'verso', label:'Tipo', tipo:'select', opzioni:[['uscita','Uscita'],['entrata','Entrata']], meta:true },
+    { k:'importo', label:'Importo (€)', tipo:'number', obbl:true, meta:true },
+    { k:'data', label:'Data', tipo:'date', obbl:true, meta:true },
+    { k:'categoria', label:'Categoria', tipo:'select', opzioni:CAT_SOC, meta:true },
+    { k:'controparte', label:'Da chi / a chi', meta:true }, { k:'numero', label:'N. fattura', meta:true },
+    { k:'operazione', label:'Operazione collegata', segnaposto:'es. Via Friuli 8 (vuoto se è della società)' },
+    { k:'stato', label:'Stato', tipo:'select', opzioni:[['pagato','Pagato o incassato'],['da-pagare','Da pagare o da incassare']], meta:true },
+    { k:'allegato', label:'Fattura, contabile o ricevuta (PDF o foto)', tipo:'file' }
+  ], onSalva: function(v){ return salva('movimenti', m && m.id, Object.assign({}, m, v, { tipo:'societa' })); },
+     onElimina: m ? function(){ return elimina('movimenti', m, m.allegato ? [m.allegato.id] : []); } : null });
+}
+function vMovSoc(){
+  var ent = 0, usc = 0, attesa = 0;
+  S.mov.forEach(function(m){
+    var n = Number(m.importo) || 0;
+    if (m.stato === 'da-pagare') { if (m.verso !== 'entrata') attesa += n; return; }
+    if (m.verso === 'entrata') ent += n; else usc += n;
+  });
+  return [
+    h('section', { class:'intro' },
+      h('div', { class:'intro-text' }, h('p', { class:'eyebrow' }, 'Società · amministrazione'), h('h1', { class:'compact' }, S.op.nome || 'Società'),
+        h('p', { class:'live' }, 'Visibile solo agli amministratori')),
+      h('div', { class:'intro-side' }, S.canEdit ? btn('Nuovo movimento', function(){ editMovSoc(); }) : null)),
+    h('div', { class:'tiles' },
+      tile('Entrate', eur(ent), 'incassate'), tile('Uscite', eur(usc), 'pagate'),
+      tile('Saldo', eur(ent - usc), 'entrate meno uscite'), tile('Da pagare', eur(attesa), 'uscite in sospeso')),
+    h('div', { class:'panel' },
+      h('div', { class:'panel-head' }, h('h3', {}, 'Movimenti')),
+      S.mov.length ? S.mov.map(function(m){
+        var entra = m.verso === 'entrata';
+        return h('div', { class:'mini' }, h('span', { class:'when' }, dataCorta(m.data)),
+          h('span', { class:'what' }, h('strong', {}, m.descrizione || '–'),
+            h('span', { class:'small muted' }, [m.categoria, m.controparte, m.numero ? 'n. ' + m.numero : '', m.operazione].filter(Boolean).map(function(x){ return ' · ' + x; }).join(''))),
+          h('span', { class:'num ' + (entra ? 'pos' : '') }, (entra ? '+ ' : '− ') + eur(m.importo)),
+          m.stato === 'da-pagare' ? pill('warn', entra ? 'Da incassare' : 'Da pagare') : null,
+          allegato(m.allegato), modifica(function(){ editMovSoc(m); }));
+      }) : h('p', { class:'muted' }, 'Nessun movimento registrato. Parti dal primo: una fattura, un bonifico, un incasso.'))
+  ];
+}
+
 function vDiario(){
   return [
     testa('Aggiornamenti', 'L’informativa periodica sull’operazione: lavori, spese, scostamenti, vendite e incassi, dal più recente.', btn('Nuovo aggiornamento', function(){ editDiario(); })),
@@ -1754,8 +1807,11 @@ $('#lb').addEventListener('click', function(e){ if (e.target === e.currentTarget
 /* ---------- disegno ---------- */
 function vai(v){ v = ALIAS[v] || v; if (v === 'documenti' && S.view === 'documenti') S.percorsoDoc = ''; try { location.hash = v; } catch (e) {} S.view = v; render(); window.scrollTo(0, 0); }
 function render(){
-  document.body.classList.toggle('home', S.view === 'oggi' && S.status === 'ok' && !!S.op);
-  $('#nav').replaceChildren.apply($('#nav'), VIEWS.map(function(v){
+  var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
+  if (soc() && S.view !== 'documenti') S.view = 'cassa';
+  document.body.classList.toggle('home', S.view === 'oggi' && S.status === 'ok' && !!sfondo && !soc());
+  document.body.style.setProperty('--sfondo', sfondo ? 'url("' + (blob(sfondo) || sfondo) + '")' : 'none');
+  $('#nav').replaceChildren.apply($('#nav'), viste().map(function(v){
     var ico = sv('svg', { class:'ico', viewBox:'0 0 24 24', 'aria-hidden':'true' });
     ico.appendChild(sv('path', { d: ICONE[v[0]] || '' }));
     return h('button', { type:'button', 'aria-current': S.view === v[0] ? 'page' : null, 'aria-label': v[1], onclick:function(){ vai(v[0]); } },
@@ -1769,7 +1825,7 @@ function render(){
   else if (S.op === undefined) out = h('div', { class:'empty' }, h('p', {}, S.slow ? 'I dati non rispondono ancora. La pagina si aggiorna da sola appena arrivano.' : 'Carico i dati dell’operazione…'));
   else if (S.op === null) out = h('div', { class:'empty' }, h('h2', {}, 'Operazione non ancora creata'), h('p', {}, 'Qui compariranno struttura, piano economico, piano d’azione, conti, documenti e foto dell’operazione.'), S.canEdit ? btn('Crea l’operazione', editOp) : null);
   else {
-    try { out = ({ oggi:vOggi, cassa:vConti, piano:vAvanzamento, diario:vDiario, documenti:vDocumenti }[S.view] || vOggi)(); }
+    try { out = (soc() ? ({ documenti:vDocumenti }[S.view] || vMovSoc) : ({ oggi:vOggi, cassa:vConti, piano:vAvanzamento, diario:vDiario, documenti:vDocumenti }[S.view] || vOggi))(); }
     catch (e) {
       if (window.console) console.error(e);
       out = h('div', { class:'empty' }, h('h2', {}, 'Questa pagina non si è aperta'),
@@ -1787,7 +1843,7 @@ function leggiHash(){
   if (VIEWS.some(function(x){ return x[0] === v; })) S.view = v;
 }
 window.addEventListener('hashchange', function(){ leggiHash(); render(); });
-$('#casa').addEventListener('click', function(ev){ ev.preventDefault(); vai('oggi'); });
+$('#casa').addEventListener('click', function(ev){ ev.preventDefault(); vai(soc() ? 'cassa' : 'oggi'); });
 
 /* ---------- avvio ---------- */
 function avvia(){
@@ -1827,7 +1883,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '2b808590ae2b';
+  var V = 'c19e15e0d9fe';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();

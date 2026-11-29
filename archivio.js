@@ -44,6 +44,21 @@ var stile = el('style', {},
   '.chi{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--on-band-2);flex-wrap:wrap}' +
   '.chi select,.chi button{font:inherit;font-size:12px;background:transparent;color:var(--on-band);border:1px solid var(--band-line);padding:4px 8px;border-radius:2px;cursor:pointer}' +
   '.chi select option{color:#1F1C19}' +
+  '#accesso.largo{align-items:flex-start}#accesso.largo .box{width:min(760px,100%);padding-block:24px}' +
+  '#accesso .ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}' +
+  '#accesso .op-carta{display:flex;flex-direction:column;background:#F4EFE6;border-radius:12px;overflow:hidden}' +
+  '#accesso .op-carta.soc{background:#1C1915;border:1px solid var(--gold-fill)}' +
+  '#accesso .op-carta .op-apri{display:flex;flex-direction:column;gap:6px;text-align:left;background:none;border:0;color:#141414;padding:18px;border-radius:0;flex:1}' +
+  '#accesso .op-carta.soc .op-apri{color:var(--on-band)}' +
+  '#accesso .op-luogo{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7D6337}' +
+  '#accesso .op-carta.soc .op-luogo{color:var(--gold-fill)}' +
+  '#accesso .op-nome{font-family:var(--serif);font-size:26px;line-height:1.1}' +
+  '#accesso .op-riga{font-size:13px;opacity:.75}' +
+  '#accesso button.op-link{background:none;border:0;border-top:1px solid rgba(20,20,20,.12);color:#7D6337;font-size:13px;text-align:left;padding:10px 18px;border-radius:0;text-decoration:underline}' +
+  '#accesso .acc-lista{display:flex;flex-direction:column}' +
+  '#accesso .acc-riga{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--band-line);font-size:14px}' +
+  '#accesso .acc-riga small{color:var(--on-band-2)}' +
+  '#accesso .acc-riga button.op-link{border:0;padding:0;color:var(--gold-fill);width:auto}' +
   'footer .esci{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;cursor:pointer}');
 document.head.appendChild(stile);
 
@@ -227,47 +242,177 @@ function ascoltaDiretta(){
 }
 
 /* ---------- avvio ---------- */
-function ricorda(v){ try { if (v) localStorage.setItem('gusmeroli-op', v); return localStorage.getItem('gusmeroli-op'); } catch (e) { return null; } }
+var admin = false, elenco = [];
+var SOC = 'societa';
+var CARTELLE_SOC = ['Società/Atto costitutivo','Società/Statuto','Società/Visura','Società/Documenti amministratore',
+  'Amministrazione/1 Fatture ricevute','Amministrazione/2 Fatture emesse','Amministrazione/3 Banca','Amministrazione/4 Commercialista e tasse','Amministrazione/5 Contratti e assicurazioni',
+  'Investitori','Modelli e manuali'];
+function aperta(v){
+  try {
+    if (v === null) sessionStorage.removeItem('gusmeroli-op'); else if (v) sessionStorage.setItem('gusmeroli-op', v);
+    return sessionStorage.getItem('gusmeroli-op');
+  } catch (e) { return null; }
+}
+function minuscolo(x){ return String(x || '').trim().toLowerCase(); }
 function intestazione(){
   var top = document.querySelector('.band-top');
-  if (!top) return;
-  var chi = el('div', { class:'chi' });
-  if (accessi.length > 1) {
-    var sel = el('select', { 'aria-label':'Operazione' });
-    accessi.forEach(function(a){ sel.appendChild(el('option', { value:a.operazione }, a.nome || a.operazione)); });
-    sel.value = op;
-    sel.addEventListener('change', function(){ ricorda(sel.value); location.reload(); });
-    chi.appendChild(sel);
-  }
-  if (chi.firstChild) top.appendChild(chi);
-  /* niente mail né «Esci»: tolti su richiesta di Marco (24/11/2026) */
+  if (!top || !(admin || elenco.length > 1)) return;
+  top.appendChild(el('div', { class:'chi' }, el('button', { type:'button', onclick:function(){ aperta(null); location.reload(); } }, '‹ Tutte le operazioni')));
+  /* niente mail né «Esci» dentro l'operazione: tolti su richiesta di Marco (24/11/2026) */
 }
+function apri(o){
+  op = o.id; ruolo = o.ruolo; aperta(op);
+  schermo(el('p', {}, 'Carico i dati…'));
+  return carica().then(function(){
+    ascoltaDiretta();
+    intestazione();
+    togliSchermo();
+    risolvi({ db:db, user:{ canEdit:function(){ return Promise.resolve(ruolo === 'gestore'); }, isOwner:function(){ return Promise.resolve(ruolo === 'gestore'); } },
+              assets: ruolo === 'gestore' ? assets : null });
+  }).catch(guasto);
+}
+function guasto(){
+  schermo(el('h1', {}, 'Dati non raggiungibili'), el('p', {}, 'Non è stato possibile leggere l’archivio. Controlla la connessione e ricarica la pagina.'),
+    el('button', { class:'piano', type:'button', onclick:function(){ location.reload(); } }, 'Ricarica'));
+}
+
+/* elenco delle operazioni: tutte per gli amministratori, solo le proprie per gli altri */
+function schermoOperazioni(){
+  var ops = elenco.filter(function(o){ return o.id !== SOC; });
+  var griglia = el('div', { class:'ops' });
+  ops.forEach(function(o){
+    var carta = el('div', { class:'op-carta' },
+      el('button', { type:'button', class:'op-apri', onclick:function(){ apri(o); } },
+        el('span', { class:'op-luogo' }, [o.citta, o.zona].filter(Boolean).join(' · ') || 'Operazione'),
+        el('span', { class:'op-nome' }, o.nome),
+        el('span', { class:'op-riga' }, [o.stato, o.fase].filter(Boolean).join(' · ') || 'Da impostare')),
+      admin ? el('button', { type:'button', class:'op-link', onclick:function(){ schermoAccessi(o); } }, 'Chi può vederla') : null);
+    griglia.appendChild(carta);
+  });
+  if (!ops.length) griglia.appendChild(el('p', {}, 'Ancora nessuna operazione.'));
+  var soc = admin ? el('div', { class:'op-carta soc' },
+    el('button', { type:'button', class:'op-apri', onclick:apriSocieta },
+      el('span', { class:'op-luogo' }, 'Solo amministratori'),
+      el('span', { class:'op-nome' }, 'Società'),
+      el('span', { class:'op-riga' }, 'Movimenti, fatture e documenti di Gusmeroli S.R.L.'))) : null;
+  schermo(el('h1', {}, 'Operazioni'),
+    el('p', {}, admin ? 'Tutte le operazioni e l’amministrazione della società. Gli investitori vedono solo l’operazione a cui li abbini.' : 'Le operazioni a cui hai accesso.'),
+    griglia, soc,
+    admin ? el('button', { type:'button', onclick:schermoNuova }, 'Nuova operazione') : null,
+    el('button', { class:'piano', type:'button', onclick:esci }, 'Esci'));
+  document.getElementById('accesso').classList.add('largo');
+}
+function apriSocieta(){
+  var o = elenco.filter(function(x){ return x.id === SOC; })[0];
+  if (o) return apri(o);
+  schermo(el('p', {}, 'Preparo l’area della società…'));
+  sb.from('voci').upsert({ operazione:SOC, raccolta:'op', id:SOC, dati:{ tipo:'societa', nome:'Gusmeroli S.R.L.', cartelle:CARTELLE_SOC }, aggiornato:new Date().toISOString() }).then(function(r){
+    if (r.error) throw r.error;
+    apri({ id:SOC, ruolo:'gestore' });
+  }).catch(function(){ schermoAvviso('Area non ancora attiva', 'L’area della società si attiva dopo l’aggiornamento delle regole dell’archivio.'); });
+}
+function schermoAvviso(titolo, testo){
+  schermo(el('h1', {}, titolo), el('p', {}, testo), el('button', { class:'piano', type:'button', onclick:schermoOperazioni }, '‹ Indietro'));
+}
+function slug(t){
+  return String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+}
+function schermoNuova(){
+  var nome = el('input', { id:'n-nome', required:true, placeholder:'es. Via Anna Neera 25' });
+  var citta = el('input', { id:'n-citta', placeholder:'es. Milano' });
+  var zona = el('input', { id:'n-zona', placeholder:'es. Navigli' });
+  var msg = el('p', { class:'msg', role:'alert' }, '');
+  var b = el('button', { type:'submit' }, 'Crea');
+  var form = el('form', {}, el('label', { for:'n-nome' }, 'Nome', nome), el('label', { for:'n-citta' }, 'Città', citta), el('label', { for:'n-zona' }, 'Zona', zona), b, msg);
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var id = slug(nome.value);
+    if (!id || id === SOC) { msg.textContent = 'Scrivi un nome.'; return; }
+    if (elenco.some(function(o){ return o.id === id; })) { msg.textContent = 'Esiste già un’operazione con questo nome.'; return; }
+    b.disabled = true; msg.textContent = '';
+    var modello = elenco.filter(function(o){ return o.id !== SOC && o.nFasi; })[0];
+    (modello ? sb.from('voci').select('id,dati').eq('operazione', modello.id).eq('raccolta', 'fasi') : Promise.resolve({ data:[] })).then(function(r){
+      var ora = new Date().toISOString();
+      var righe = [{ operazione:id, raccolta:'op', id:id, dati:{ nome:nome.value.trim(), citta:citta.value.trim(), zona:zona.value.trim(), stato:'In acquisizione', budget:[], rivendita:0, aggiornato:ora.slice(0, 10) }, aggiornato:ora }];
+      (r.data || []).forEach(function(f){ righe.push({ operazione:id, raccolta:'fasi', id:f.id, dati:{ ordine:f.dati.ordine, titolo:f.dati.titolo, stato:'da-fare' }, aggiornato:ora }); });
+      return sb.from('voci').upsert(righe);
+    }).then(function(r){
+      if (r.error) throw r.error;
+      aperta(id); location.reload();
+    }).catch(function(){ b.disabled = false; msg.textContent = 'Non è stato possibile crearla. Le regole dell’archivio vanno aggiornate.'; });
+  });
+  schermo(el('h1', {}, 'Nuova operazione'), el('p', {}, 'Nasce con le stesse fasi delle altre, tutte da fare. Numeri, documenti e accessi li aggiungi dopo.'), form,
+    el('button', { class:'piano', type:'button', onclick:schermoOperazioni }, '‹ Indietro'));
+}
+function schermoAccessi(o){
+  schermo(el('p', {}, 'Carico gli accessi…'));
+  sb.from('accessi').select('email,ruolo').eq('operazione', o.id).then(function(r){
+    if (r.error) throw r.error;
+    var lista = el('div', { class:'acc-lista' });
+    (r.data || []).sort(function(a, b){ return a.email.localeCompare(b.email); }).forEach(function(a){
+      lista.appendChild(el('div', { class:'acc-riga' },
+        el('span', {}, a.email, el('small', {}, a.ruolo === 'gestore' ? ' · gestisce' : ' · solo lettura')),
+        el('button', { type:'button', class:'op-link', onclick:function(){
+          if (!window.confirm('Togliere a ' + a.email + ' l’accesso a ' + o.nome + '?')) return;
+          sb.from('accessi').delete().match({ email:a.email, operazione:o.id }).then(function(){ schermoAccessi(o); });
+        } }, 'Togli')));
+    });
+    if (!lista.firstChild) lista.appendChild(el('p', {}, 'Nessun investitore abbinato. La vedete solo voi amministratori.'));
+    var email = el('input', { id:'a-email', type:'email', required:true, placeholder:'email dell’investitore' });
+    var msg = el('p', { class:'msg', role:'alert' }, '');
+    var b = el('button', { type:'submit' }, 'Dai accesso in sola lettura');
+    var form = el('form', {}, el('label', { for:'a-email' }, 'Nuovo accesso', email), b, msg);
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault(); b.disabled = true;
+      sb.from('accessi').upsert({ email:minuscolo(email.value), operazione:o.id, ruolo:'lettore', nome:o.nome }).then(function(x){
+        if (x.error) { b.disabled = false; msg.textContent = 'Non è stato possibile salvarlo.'; return; }
+        schermoAccessi(o);
+      });
+    });
+    schermo(el('h1', {}, o.nome), el('p', {}, 'Chi può vedere questa operazione, oltre agli amministratori. L’investitore entra con questa email e vede solo questa operazione.'),
+      lista, form, el('button', { class:'piano', type:'button', onclick:schermoOperazioni }, '‹ Indietro'));
+  }).catch(function(){ schermoAvviso('Accessi non disponibili', 'La gestione degli accessi si attiva dopo l’aggiornamento delle regole dell’archivio.'); });
+}
+
 function dopoAccesso(sessione){
   utente = sessione.user;
   schermo(el('p', {}, 'Carico i dati…'));
-  sb.from('accessi').select('operazione,ruolo,nome').then(function(r){
-    if (r.error) throw errore(r.error);
-    accessi = r.data || [];
-    if (!accessi.length) {
+  Promise.all([
+    sb.from('accessi').select('email,operazione,ruolo,nome'),
+    sb.from('amministratori').select('email').then(function(r){ return r; }, function(){ return { data:[] }; }),
+    sb.from('voci').select('operazione,raccolta,id,dati').in('raccolta', ['op', 'fasi'])
+  ]).then(function(r){
+    if (r[0].error) throw errore(r[0].error);
+    var io = minuscolo(utente.email);
+    admin = !r[1].error && (r[1].data || []).some(function(x){ return minuscolo(x.email) === io; });
+    accessi = (r[0].data || []).filter(function(x){ return !x.email || minuscolo(x.email) === io; });
+    var schede = {}, fasi = {};
+    ((r[2] && r[2].data) || []).forEach(function(x){
+      if (x.raccolta === 'op') schede[x.operazione] = x.dati || {};
+      else (fasi[x.operazione] || (fasi[x.operazione] = [])).push(x.dati || {});
+    });
+    var ids = admin ? Object.keys(schede) : [];
+    accessi.forEach(function(a){ if (ids.indexOf(a.operazione) < 0) ids.push(a.operazione); });
+    elenco = ids.map(function(id){
+      var d = schede[id] || {}, a = accessi.filter(function(x){ return x.operazione === id; })[0];
+      var ff = (fasi[id] || []).sort(function(x, y){ return (x.ordine || 0) - (y.ordine || 0); });
+      var cur = ff.filter(function(f){ return f.stato !== 'fatto'; })[0];
+      return { id:id, nome:d.nome || (a && a.nome) || id, citta:d.citta, zona:d.zona, stato:d.stato, nFasi:ff.length,
+               fase: ff.length ? (cur ? 'fase ' + (ff.indexOf(cur) + 1) + ' di ' + ff.length : 'conclusa') : '',
+               ruolo: admin ? 'gestore' : (a ? a.ruolo : 'lettore') };
+    }).sort(function(a, b){ return a.nome.localeCompare(b.nome); });
+    if (!elenco.length && !admin) {
       schermo(el('h1', {}, 'Accesso non abilitato'),
         el('p', {}, 'L’indirizzo ' + utente.email + ' non è ancora abbinato a un’operazione. Scrivi a Marco Gusmeroli per farti abilitare.'),
         el('button', { class:'piano', type:'button', onclick:esci }, 'Esci'));
       return;
     }
-    var scelta = ricorda();
-    var a = accessi.filter(function(x){ return x.operazione === scelta; })[0] || accessi[0];
-    op = a.operazione; ruolo = a.ruolo;
-    return carica().then(function(){
-      ascoltaDiretta();
-      intestazione();
-      togliSchermo();
-      risolvi({ db:db, user:{ canEdit:function(){ return Promise.resolve(ruolo === 'gestore'); }, isOwner:function(){ return Promise.resolve(ruolo === 'gestore'); } },
-                assets: ruolo === 'gestore' ? assets : null });
-    });
-  }).catch(function(){
-    schermo(el('h1', {}, 'Dati non raggiungibili'), el('p', {}, 'Non è stato possibile leggere l’archivio. Controlla la connessione e ricarica la pagina.'),
-      el('button', { class:'piano', type:'button', onclick:function(){ location.reload(); } }, 'Ricarica'));
-  });
+    var scelta = aperta();
+    var o = elenco.filter(function(x){ return x.id === scelta; })[0];
+    if (!o && !admin && elenco.length === 1) o = elenco[0];
+    if (o && (o.id !== SOC || admin)) return apri(o);
+    schermoOperazioni();
+  }).catch(guasto);
 }
 function avvia(){
   if (!cfg.url || !cfg.chiave || !window.supabase) {
