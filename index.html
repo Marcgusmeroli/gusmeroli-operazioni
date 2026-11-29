@@ -572,8 +572,8 @@ body.home footer a{color:inherit}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=c19e15e0d9fe"></script>
-<script src="archivio.js?v=c19e15e0d9fe"></script>
+<script src="config.js?v=8df2442636c9"></script>
+<script src="archivio.js?v=8df2442636c9"></script>
 <script>
 (function(){
 'use strict';
@@ -1187,12 +1187,12 @@ function vOggi(){
       return b;
     })() : null,
 
-    h('h4', {}, (S.canEdit ? 'Per ciascuna società proprietaria' : 'La tua quota') + ' · ' + Math.round(qs * 100) + '% dell’operazione'),
+    h('h4', {}, ps.length > 1 ? (S.canEdit ? 'Per ciascuna società proprietaria' : 'La tua quota') + ' · ' + Math.round(qs * 100) + '% dell’operazione' : 'I numeri dell’operazione'),
     h('div', { class:'hero', role:'group', 'aria-label':'I numeri della quota' },
       h('div', { class:'hero-main' },
         h('span', { class:'l' }, 'Utile atteso'),
         h('span', { class:'v' }, eur0(utileProp * qs)),
-        h('span', { class:'n' }, 'netto del compenso di gestione · ' + scost(p.delta))),
+        h('span', { class:'n' }, (q > 0 ? 'netto del compenso di gestione · ' : '') + scost(p.delta))),
       h('div', { class:'hero-side' },
         big('Rendimento sul capitale', pct(p.costo ? utileProp / p.costo : 0), pct(p.costo ? utileProp / p.costo * 12 / mesi : 0) + ' su base annua · in ' + mesi + ' mesi'),
         big('Capitale da impegnare', eur0(p.costo * qs), ps.map(function(x){ return x.nome.replace(/ S\.R\.L\.$/i, '') + ' ' + eur0(c.perSoc[x.id] || 0); }).join(' · ') + ' versati'),
@@ -1883,7 +1883,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'c19e15e0d9fe';
+  var V = '8df2442636c9';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
