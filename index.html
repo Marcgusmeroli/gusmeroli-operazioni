@@ -270,28 +270,30 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .thumb.removed img{opacity:.25}
 .check{display:flex;gap:8px;align-items:center;font-size:13px}
 .check input{width:auto}
-#fg{width:min(1240px,calc(100% - 16px));height:calc(100dvh - 16px);max-width:none;max-height:none;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:#14120F;color:#F3EFE8;overflow:hidden}
+#fg{width:min(1320px,calc(100% - 16px));height:calc(100dvh - 16px);max-width:none;max-height:none;padding:0;border:0;border-radius:14px;background:#fff;color:#000;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
 #fg[open]{display:flex;flex-direction:column}
 #fg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#fg .fg-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
-#fg .fg-tit{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fg .fg-btn{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;text-decoration:none;cursor:pointer;transition:background .15s}
-#fg .fg-btn:hover{background:rgba(255,255,255,.14)}
-#fg .fg-fogli{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,.08)}
-#fg .fg-fogli:empty{display:none}
-#fg .fg-fogli button{flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid transparent;background:none;color:rgba(243,239,232,.65);font:inherit;font-size:13px;cursor:pointer}
-#fg .fg-fogli button.on{background:rgba(201,169,110,.18);border-color:rgba(201,169,110,.45);color:#F3EFE8}
-#fg .fg-corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0}
-#fg .fg-msg{padding:40px 20px;text-align:center;color:rgba(243,239,232,.7)}
-#fg table{border-collapse:collapse;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums;width:auto;margin:0;background:none}
-#fg td{border:1px solid rgba(255,255,255,.09);padding:6px 10px;min-width:44px;height:28px;max-width:420px;white-space:pre-wrap;vertical-align:top;color:#F3EFE8;background:none}
-#fg td.n{text-align:right;white-space:nowrap}
-#fg table{display:table!important;border-radius:0!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important}
-#fg tbody{display:table-row-group!important}
-#fg tr{display:table-row!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important}
-#fg td{display:table-cell!important;border-radius:0!important;text-align:left}
-#fg td.n{text-align:right!important}
-#fg td::before,#fg tr::before{content:none!important;display:none!important}
+#fg .fg-bar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;background:#107C41;color:#fff}
+#fg .fg-tit{flex:1;min-width:0;font:600 15px/1.2 -apple-system,"Segoe UI",Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fg .fg-btn{display:inline-flex;align-items:center;height:34px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font:500 13px/1 -apple-system,"Segoe UI",Arial,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+#fg .fg-btn:hover{background:#fff;color:#107C41;transform:translateY(-1px)}
+#fg .fg-corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0;background:#fff}
+#fg .fg-msg{padding:40px 20px;text-align:center;color:#555;font:14px/1.4 -apple-system,"Segoe UI",Arial,sans-serif}
+#fg .fg-fogli{display:flex;gap:2px;padding:0 10px;overflow-x:auto;background:#F3F3F3;border-top:1px solid #C8C8C8;min-height:34px}
+#fg .fg-fogli button{flex:none;height:34px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:#444;font:13px/1 -apple-system,"Segoe UI",Arial,sans-serif;cursor:pointer;border-radius:0}
+#fg .fg-fogli button:hover{background:#E6E6E6}
+#fg .fg-fogli button.on{background:#fff;color:#107C41;font-weight:600;border-bottom-color:#107C41}
+#fg table.xl{display:table!important;table-layout:fixed;border-collapse:separate!important;border-spacing:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font:11pt/1.2 Calibri,Carlito,"Segoe UI",Arial,sans-serif;color:#000;max-width:none!important}
+#fg table.xl thead{display:table-header-group!important}
+#fg table.xl tbody{display:table-row-group!important}
+#fg table.xl tr{display:table-row!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;transform:none!important}
+#fg table.xl td,#fg table.xl th{display:table-cell!important;border-radius:0!important;box-sizing:border-box;min-width:0;max-width:none}
+#fg table.xl td{padding:1px 3px;white-space:nowrap;overflow:hidden;vertical-align:bottom;text-align:left;font-weight:400;color:#000}
+#fg table.xl td::before,#fg table.xl tr::before,#fg table.xl th::before{content:none!important;display:none!important}
+#fg table.xl th{position:sticky;background:#F3F3F3;color:#444;font:400 12px/1 -apple-system,"Segoe UI",Arial,sans-serif;text-align:center;vertical-align:middle;padding:0;border-right:1px solid #C8C8C8;border-bottom:1px solid #C8C8C8;height:20px;text-transform:none;letter-spacing:0}
+#fg table.xl thead th{top:0;z-index:2}
+#fg table.xl tbody th{left:0;z-index:1}
+#fg table.xl thead th:first-child{left:0;z-index:3}
 #lb{width:min(1000px,calc(100% - 24px));background:var(--band);border:0}
 #lb img{display:block;max-width:100%;max-height:80vh;margin:auto}
 #lb .lb-bar{display:flex;justify-content:flex-end;padding:8px}
@@ -599,7 +601,10 @@ body.vetro tbody tr:hover{background:rgba(255,255,255,.04)}
 body.vetro tfoot td{font-weight:700;border-top:1px solid rgba(255,255,255,.2)}
 body.vetro .rows{gap:10px}
 body.vetro .row{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px 18px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s}
-body.vetro .row:hover{transform:translateY(-2px);border-color:rgba(201,169,106,.5)}
+body.vetro .row:has(.graffetta,.side a[href]){cursor:pointer}
+body.vetro .row:has(.graffetta,.side a[href]):hover{transform:translateY(-2px);border-color:rgba(201,169,106,.6);background:rgba(40,35,28,.62)}
+body.vetro .row:has(.graffetta,.side a[href]):hover .graffetta{background:rgba(201,169,106,.9);color:#14120F;border-color:transparent}
+body.vetro .row:has(.graffetta,.side a[href]):active{transform:scale(.995)}
 body.vetro .chip{border-radius:999px;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:var(--ink2);transition:background .2s,color .2s}
 body.vetro .chip[aria-pressed="true"]{background:#C9A96A;border-color:#C9A96A;color:#141414}
 body.vetro .tiles.soci{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
@@ -679,12 +684,12 @@ body.vetro .task:last-child{border-bottom:0}
 </div>
 
 <dialog id="dlg"></dialog>
-<dialog id="fg"><div class="fg-bar"><div class="fg-tit" id="fg-tit"></div><a class="fg-btn" id="fg-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="fg-btn" id="fg-close" type="button">Chiudi</button></div><div class="fg-fogli" id="fg-fogli"></div><div class="fg-corpo" id="fg-corpo"></div></dialog>
+<dialog id="fg"><div class="fg-bar"><div class="fg-tit" id="fg-tit"></div><a class="fg-btn" id="fg-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="fg-btn" id="fg-close" type="button">Chiudi</button></div><div class="fg-corpo" id="fg-corpo"></div><div class="fg-fogli" id="fg-fogli"></div></dialog>
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=a39cc7106538"></script>
-<script src="archivio.js?v=a39cc7106538"></script>
+<script src="config.js?v=2de7d15418ac"></script>
+<script src="archivio.js?v=2de7d15418ac"></script>
 <script>
 (function(){
 'use strict';
@@ -1923,55 +1928,199 @@ function vDiario(){
 function lightbox(id){ $('#lb-img').src = blob(id); $('#lb').showModal(); }
 $('#lb-close').addEventListener('click', function(){ $('#lb').close(); });
 $('#lb').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
-/* ---------- fogli Excel: si aprono dentro la pagina, senza scaricarli ---------- */
+/* ---------- fogli Excel: si aprono dentro la pagina, con l'aspetto che hanno in Excel ---------- */
 var XLSX_JS = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-function caricaXlsx(){
-  if (window.XLSX) return Promise.resolve();
+var EXCEL_JS = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+function caricaScript(src, nome){
+  if (window[nome]) return Promise.resolve();
   return new Promise(function(ok, no){
-    var sc = document.createElement('script'); sc.src = XLSX_JS; sc.onload = function(){ ok(); }; sc.onerror = function(){ no(new Error('rete')); };
+    var sc = document.createElement('script'); sc.src = src; sc.onload = function(){ ok(); }; sc.onerror = function(){ no(new Error('rete')); };
     document.head.appendChild(sc);
   });
 }
-function testoCella(c){
-  if (!c || c.v == null || c.t === 'z' || c.t === 'e') return '';
-  if (c.t === 'b') return c.v ? 'Sì' : 'No';
-  if (c.t !== 'n') return String(c.v);
-  var z = String(c.z || '');
-  if (z && z !== 'General' && XLSX.SSF.is_date(z)) {
-    var d = XLSX.SSF.parse_date_code(c.v);
-    if (d) return ('0' + d.d).slice(-2) + '/' + ('0' + d.m).slice(-2) + '/' + d.y;
-  }
-  if (z.indexOf('%') >= 0) return (c.v * 100).toLocaleString('it-IT', { maximumFractionDigits:2 }) + ' %';
-  var gruppi = z.indexOf(',') >= 0 || Math.abs(c.v) >= 10000;
-  var dec = /\.0+/.test(z) ? (z.match(/\.(0+)/)[1].length) : null;
-  var t = c.v.toLocaleString('it-IT', { useGrouping:gruppi, minimumFractionDigits: dec == null ? 0 : dec, maximumFractionDigits: dec == null ? 2 : dec });
-  return /€/.test(z) ? t + ' €' : t;
-}
-function tabellaFoglio(ws){
-  if (!ws || !ws['!ref']) return h('p', { class:'fg-msg' }, 'Questo foglio è vuoto.');
-  var r = XLSX.utils.decode_range(ws['!ref']), ultR = -1, ultC = -1, R, C;
-  r.e.r = Math.min(r.e.r, r.s.r + 3000); r.e.c = Math.min(r.e.c, r.s.c + 200);
-  for (R = r.s.r; R <= r.e.r; R++) for (C = r.s.c; C <= r.e.c; C++) {
-    if (testoCella(ws[XLSX.utils.encode_cell({ r:R, c:C })]) !== '') { if (R > ultR) ultR = R; if (C > ultC) ultC = C; }
-  }
-  if (ultR < 0) return h('p', { class:'fg-msg' }, 'Questo foglio è vuoto.');
-  var inizio = {}, coperte = {};
-  (ws['!merges'] || []).forEach(function(m){
-    inizio[m.s.r + ':' + m.s.c] = m;
-    for (var a = m.s.r; a <= m.e.r; a++) for (var b = m.s.c; b <= m.e.c; b++) if (a !== m.s.r || b !== m.s.c) coperte[a + ':' + b] = 1;
+var XL_IDX = '000000FFFFFFFF000000FF000000FFFFFF00FF00FF00FFFF000000FFFFFFFF000000FF000000FFFFFF00FF00FF00FFFF800000008000000080808000800080008080C0C0C08080809999FF993366FFFFCCCCFFFF660066FF80800066CCCCCCFF000080FF00FFFFFF0000FFFF8000808000000080800000FF00CCFFCCFFFFCCFFCCFFFF9999CCFFFF99CCCC99FFFFCC993366FF33CCCC99CC00FFCC00FF9900FF66006666999696960033663399660033003333009933009933663333993333333';
+var XL_TEMA = ['FFFFFF', '000000', 'E7E6E6', '44546A', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47'];
+function xlTema(wb){
+  var x = wb._themes || (wb.model && wb.model.themes) || {}, t = x.theme1 || x[Object.keys(x)[0]] || '', out = [];
+  if (typeof t !== 'string' || !t) return XL_TEMA;
+  ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].forEach(function(n, i){
+    var m = new RegExp('<a:' + n + '>\\s*<a:(?:srgbClr val="([0-9A-Fa-f]{6})"|sysClr[^>]*lastClr="([0-9A-Fa-f]{6})")').exec(t);
+    out.push(m ? (m[1] || m[2]) : XL_TEMA[i]);
   });
-  var corpo = h('tbody', {});
-  for (R = r.s.r; R <= ultR; R++) {
-    var tr = h('tr', {});
-    for (C = r.s.c; C <= ultC; C++) {
-      if (coperte[R + ':' + C]) continue;
-      var c = ws[XLSX.utils.encode_cell({ r:R, c:C })], td = h('td', { class: c && c.t === 'n' ? 'n' : '' }, testoCella(c)), m = inizio[R + ':' + C];
-      if (m) { td.rowSpan = Math.min(m.e.r, ultR) - m.s.r + 1; td.colSpan = Math.min(m.e.c, ultC) - m.s.c + 1; }
+  return out;
+}
+function xlTinta(hex, tint){
+  var r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, hh = 0, sa = 0, d = mx - mn;
+  if (d) { sa = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh /= 6; }
+  l = tint < 0 ? l * (1 + tint) : l * (1 - tint) + tint;
+  function f(p, q, t){ if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+  var q = l < .5 ? l * (1 + sa) : l + sa - l * sa, pp = 2 * l - q;
+  return [sa ? f(pp, q, hh + 1 / 3) : l, sa ? f(pp, q, hh) : l, sa ? f(pp, q, hh - 1 / 3) : l].map(function(x){ return ('0' + Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16)).slice(-2); }).join('');
+}
+function xlColore(c, tema){
+  if (!c) return '';
+  var hex = '';
+  if (typeof c.argb === 'string' && c.argb.length >= 6) hex = c.argb.slice(-6);
+  else if (typeof c.theme === 'number') hex = tema[c.theme] || '';
+  else if (typeof c.indexed === 'number' && c.indexed < 64) hex = XL_IDX.substr(c.indexed * 6, 6);
+  if (!hex) return '';
+  if (typeof c.tint === 'number' && c.tint) hex = xlTinta(hex, c.tint);
+  return '#' + hex;
+}
+function xlNumero(v, z){
+  var sez = String(z || 'General').split(';')[0];
+  function gen(){ return Number(v.toPrecision(10)).toLocaleString('it-IT', { useGrouping:false, maximumFractionDigits:9 }); }
+  if (/^general$/i.test(sez) || sez === '@' || !sez) return gen();
+  var pre = '', suf = '', num = '', i = 0, visto = false, perc = false, ch;
+  function agg(t){ if (visto) suf += t; else pre += t; }
+  while (i < sez.length) {
+    ch = sez[i];
+    if (ch === '"') { var j = sez.indexOf('"', i + 1); if (j < 0) j = sez.length; agg(sez.slice(i + 1, j)); i = j + 1; continue; }
+    if (ch === '\\') { agg(sez[i + 1] || ''); i += 2; continue; }
+    if (ch === '_') { agg(' '); i += 2; continue; }
+    if (ch === '*') { i += 2; continue; }
+    if (ch === '[') { var k = sez.indexOf(']', i); if (k < 0) k = sez.length; var m = /^\[\$([^\-\]]*)/.exec(sez.slice(i, k + 1)); if (m) agg(m[1]); i = k + 1; continue; }
+    if ('0#?.,'.indexOf(ch) >= 0) { num += ch; visto = true; i++; continue; }
+    if (ch === '%') { perc = true; agg('%'); i++; continue; }
+    agg(ch); i++;
+  }
+  if (!visto) return gen();
+  if (perc) v *= 100;
+  var dp = num.indexOf('.'), dec = dp >= 0 ? num.slice(dp + 1).replace(/,/g, '') : '', intero = dp >= 0 ? num.slice(0, dp) : num;
+  var o = { minimumFractionDigits:(dec.match(/0/g) || []).length, maximumFractionDigits:dec.length }, t;
+  try { o.useGrouping = /[0#?],[0#?]/.test(intero) ? 'always' : false; t = Math.abs(v).toLocaleString('it-IT', o); }
+  catch (e) { o.useGrouping = !!o.useGrouping; t = Math.abs(v).toLocaleString('it-IT', o); }
+  var zero = Number(Math.abs(v).toFixed(o.maximumFractionDigits)) === 0;
+  return (v < 0 && !zero ? '-' : '') + (pre + t + suf).replace(/\s+/g, ' ').trim();
+}
+function xlData(d, z){
+  z = String(z || '').toLowerCase().replace(/\[[^\]]*\]|"[^"]*"/g, '');
+  function p(n){ return ('0' + n).slice(-2); }
+  var ora = p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()), gg = p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+  if (/h/.test(z) && !/[dy]/.test(z)) return ora;
+  if (!/d/.test(z) && /y/.test(z)) return p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+  return /h/.test(z) ? gg + ' ' + ora : gg;
+}
+function xlLettera(n){ var t = ''; while (n > 0) { t = String.fromCharCode(65 + (n - 1) % 26) + t; n = Math.floor((n - 1) / 26); } return t; }
+function xlRif(t){ var m = /^\$?([A-Z]+)\$?(\d+)$/.exec(t), c = 0; if (!m) return null; for (var i = 0; i < m[1].length; i++) c = c * 26 + m[1].charCodeAt(i) - 64; return { r:+m[2], c:c }; }
+var XL_BORDI = { thin:'1px solid', hair:'1px dotted', dotted:'1px dotted', dashed:'1px dashed', dashDot:'1px dashed', dashDotDot:'1px dashed', medium:'2px solid', mediumDashed:'2px dashed', mediumDashDot:'2px dashed', thick:'3px solid', double:'3px double' };
+
+/* foglio letto con ExcelJS (xlsx): porta con sé colori, bordi, caratteri, larghezze */
+function modelloExcel(ws, tema){
+  var merges = ((ws.model && ws.model.merges) || []).map(function(t){ var a = String(t).split(':'), x = xlRif(a[0]), y = xlRif(a[1] || a[0]); return x && y ? { t:x.r, l:x.c, b:y.r, r:y.c } : null; }).filter(Boolean);
+  var vista = (ws.views || [])[0] || {};
+  function cella(r, c){
+    var riga = ws.findRow(r), k = riga ? riga.findCell(c) : null;
+    if (!k) return null;
+    var v = k.value, st = k.style || {}, fo = st.font || {}, fi = st.fill || {}, al = st.alignment || {}, bo = st.border || {}, testo = '', num = false, centro = false;
+    if (v && typeof v === 'object' && !(v instanceof Date)) {
+      if (v.formula !== undefined || v.sharedFormula !== undefined || 'result' in v) v = v.result;
+      else if (v.richText) v = v.richText.map(function(x){ return x.text; }).join('');
+      else if (v.text !== undefined) v = v.text && v.text.richText ? v.text.richText.map(function(x){ return x.text; }).join('') : v.text;
+    }
+    if (v && typeof v === 'object' && !(v instanceof Date)) v = v.error || (v.richText ? v.richText.map(function(x){ return x.text; }).join('') : '');
+    if (v instanceof Date) { testo = xlData(v, k.numFmt); num = true; }
+    else if (typeof v === 'number') { testo = isFinite(v) ? xlNumero(v, k.numFmt) : ''; num = true; }
+    else if (typeof v === 'boolean') { testo = v ? 'VERO' : 'FALSO'; centro = true; }
+    else if (v != null) testo = String(v);
+    var fondo = '';
+    if (fi.type === 'pattern' && fi.pattern && fi.pattern !== 'none') fondo = xlColore(fi.pattern === 'solid' ? fi.fgColor : (fi.bgColor || fi.fgColor), tema);
+    else if (fi.type === 'gradient' && fi.stops && fi.stops[0]) fondo = xlColore(fi.stops[0].color, tema);
+    function b(x){ return x && x.style ? (XL_BORDI[x.style] || '1px solid') + ' ' + (xlColore(x.color, tema) || '#000') : ''; }
+    return { testo:testo, num:num, centro:centro, fondo:fondo, colore:xlColore(fo.color, tema), grassetto:!!fo.bold, corsivo:!!fo.italic, sotto:!!fo.underline, barrato:!!fo.strike,
+      pt:fo.size || 0, font:fo.name || '', ha:al.horizontal || '', va:al.vertical || '', capo:!!al.wrapText, rientro:al.indent || 0,
+      su:b(bo.top), giu:b(bo.bottom), sx:b(bo.left), dx:b(bo.right) };
+  }
+  return { nR:ws.rowCount || 0, nC:ws.columnCount || 0, merges:merges, griglia:vista.showGridLines !== false, cella:cella,
+    larg:function(c){ var k = ws.getColumn(c); return k.hidden ? 0 : Math.round((k.width || (ws.properties && ws.properties.defaultColWidth) || 9.14) * 7); },
+    alt:function(r){ var k = ws.findRow(r); if (k && k.hidden) return 0; return k && k.height ? Math.round(k.height * 4 / 3) : 20; } };
+}
+/* foglio letto con SheetJS (xls vecchi e csv): solo valori e larghezze */
+function modelloSemplice(ws){
+  var rg = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { e:{ r:-1, c:-1 } }, cols = ws['!cols'] || [];
+  return { nR:rg.e.r + 1, nC:rg.e.c + 1, griglia:true,
+    merges:(ws['!merges'] || []).map(function(m){ return { t:m.s.r + 1, l:m.s.c + 1, b:m.e.r + 1, r:m.e.c + 1 }; }),
+    cella:function(r, c){
+      var k = ws[XLSX.utils.encode_cell({ r:r - 1, c:c - 1 })];
+      if (!k || k.v == null || k.t === 'z') return null;
+      var o = { testo:'', num:false, centro:false };
+      if (k.t === 'n') { var z = String(k.z || ''); o.num = true; o.testo = z && z !== 'General' && XLSX.SSF.is_date(z) ? xlData(new Date(Math.round((k.v - 25569) * 86400000)), z) : xlNumero(k.v, z); }
+      else if (k.t === 'b') { o.testo = k.v ? 'VERO' : 'FALSO'; o.centro = true; }
+      else if (k.t !== 'e') o.testo = String(k.v);
+      return o;
+    },
+    larg:function(c){ var k = cols[c - 1]; return k && k.hidden ? 0 : Math.round(k && k.wpx ? k.wpx : k && k.wch ? k.wch * 7 + 5 : 64); },
+    alt:function(){ return 20; } };
+}
+function disegnaFoglio(M){
+  var nR = Math.min(M.nR, 1500), nC = Math.min(M.nC, 80), G = [], r, c, k, ultR = 0, ultC = 0;
+  for (r = 1; r <= nR; r++) { G[r] = []; for (c = 1; c <= nC; c++) { k = G[r][c] = M.cella(r, c); if (k && (k.testo !== '' || k.fondo || k.su || k.giu || k.sx || k.dx)) { if (r > ultR) ultR = r; if (c > ultC) ultC = c; } } }
+  if (!ultR) return h('p', { class:'fg-msg' }, 'Questo foglio è vuoto.');
+  var finR = Math.max(ultR + 4, 24), finC = Math.max(ultC + 2, 10);
+  function g(r, c){ return (G[r] || [])[c] || null; }
+  var W = [], H = [], inizio = {}, coperte = {};
+  for (c = 1; c <= finC; c++) W[c] = c <= M.nC ? M.larg(c) : 64;
+  for (r = 1; r <= finR; r++) H[r] = r <= M.nR ? M.alt(r) : 20;
+  M.merges.forEach(function(m){
+    if (m.t > finR || m.l > finC) return;
+    inizio[m.t + ':' + m.l] = m;
+    for (var a = m.t; a <= m.b; a++) for (var b = m.l; b <= m.r; b++) if (a !== m.t || b !== m.l) coperte[a + ':' + b] = 1;
+  });
+  var GR = M.griglia ? '1px solid #E1E1E1' : '1px solid transparent';
+  function lato(mio, altro, a, b){
+    if (mio) return mio; if (altro) return altro;
+    var f = (a && a.fondo) || (b && b.fondo);
+    return f ? '1px solid ' + f : GR;
+  }
+  var t = document.createElement('table'), cg = document.createElement('colgroup'), tot = 42, x;
+  t.className = 'xl';
+  x = document.createElement('col'); x.style.width = '42px'; cg.appendChild(x);
+  for (c = 1; c <= finC; c++) if (W[c]) { x = document.createElement('col'); x.style.width = W[c] + 'px'; cg.appendChild(x); tot += W[c]; }
+  t.appendChild(cg); t.style.width = tot + 'px';
+  var th = document.createElement('thead'), tr = document.createElement('tr');
+  tr.appendChild(document.createElement('th'));
+  for (c = 1; c <= finC; c++) if (W[c]) { x = document.createElement('th'); x.textContent = xlLettera(c); tr.appendChild(x); }
+  th.appendChild(tr); t.appendChild(th);
+  var tb = document.createElement('tbody');
+  for (r = 1; r <= finR; r++) {
+    if (!H[r]) continue;
+    tr = document.createElement('tr'); tr.style.height = H[r] + 'px';
+    x = document.createElement('th'); x.textContent = r; tr.appendChild(x);
+    for (c = 1; c <= finC; c++) {
+      if (!W[c] || coperte[r + ':' + c]) continue;
+      k = g(r, c);
+      var td = document.createElement('td'), m = inizio[r + ':' + c], r2 = r, c2 = c, st = td.style, a, n;
+      if (m) {
+        r2 = Math.min(m.b, finR); c2 = Math.min(m.r, finC);
+        for (n = 0, a = r; a <= r2; a++) if (H[a]) n++; td.rowSpan = n || 1;
+        for (n = 0, a = c; a <= c2; a++) if (W[a]) n++; td.colSpan = n || 1;
+      }
+      var kd = g(r, c2), kg = g(r2, c), dopo = g(r, c2 + 1), sotto = g(r2 + 1, c);
+      st.borderRight = lato(kd && kd.dx, dopo && dopo.sx, kd || k, dopo);
+      st.borderBottom = lato(kg && kg.giu, sotto && sotto.su, kg || k, sotto);
+      if (k) {
+        td.textContent = k.testo;
+        if (k.fondo) st.background = k.fondo;
+        if (k.colore) st.color = k.colore;
+        if (k.grassetto) st.fontWeight = '700';
+        if (k.corsivo) st.fontStyle = 'italic';
+        if (k.sotto || k.barrato) st.textDecoration = (k.sotto ? 'underline ' : '') + (k.barrato ? 'line-through' : '');
+        if (k.pt) st.fontSize = k.pt + 'pt';
+        if (k.font) st.fontFamily = '"' + String(k.font).replace(/"/g, '') + '",Calibri,Carlito,"Segoe UI",Arial,sans-serif';
+        var ha = k.ha === 'center' || k.ha === 'centerContinuous' ? 'center' : k.ha === 'right' ? 'right' : k.ha === 'left' || k.ha === 'justify' ? 'left' : k.centro ? 'center' : k.num ? 'right' : 'left';
+        st.setProperty('text-align', ha, 'important');
+        st.verticalAlign = k.va === 'top' ? 'top' : k.va === 'middle' || k.va === 'center' ? 'middle' : 'bottom';
+        if (k.rientro) st[ha === 'right' ? 'paddingRight' : 'paddingLeft'] = (3 + k.rientro * 9) + 'px';
+        if (k.capo) { st.whiteSpace = 'pre-wrap'; st.overflowWrap = 'anywhere'; }
+        else if (!k.num && !m && ha === 'left' && k.testo) { var v = g(r, c + 1); if (!(v && v.testo !== '') && !coperte[r + ':' + (c + 1)] && !inizio[r + ':' + (c + 1)]) st.overflow = 'visible'; }
+      }
       tr.appendChild(td);
     }
-    corpo.appendChild(tr);
+    tb.appendChild(tr);
   }
-  return h('table', {}, corpo);
+  t.appendChild(tb);
+  return t;
 }
 function apriFoglio(url, titolo){
   var corpo = $('#fg-corpo'), fogli = $('#fg-fogli');
@@ -1979,22 +2128,42 @@ function apriFoglio(url, titolo){
   $('#fg-dl').href = url;
   fogli.replaceChildren(); corpo.replaceChildren(h('p', { class:'fg-msg' }, 'Apro il foglio…'));
   if (!$('#fg').open) $('#fg').showModal();
-  caricaXlsx().then(function(){ return fetch(url); }).then(function(x){ if (!x.ok) throw new Error('file'); return x.arrayBuffer(); }).then(function(buf){
-    var wb = XLSX.read(new Uint8Array(buf), { type:'array', cellNF:true });
-    var nomi = wb.SheetNames.filter(function(n, i){ var s = (wb.Workbook && wb.Workbook.Sheets || [])[i]; return !(s && s.Hidden); });
-    if (!nomi.length) nomi = wb.SheetNames;
-    function mostra(n){
-      Array.prototype.forEach.call(fogli.children, function(b){ b.classList.toggle('on', b.textContent === n); });
-      corpo.replaceChildren(tabellaFoglio(wb.Sheets[n])); corpo.scrollTop = 0; corpo.scrollLeft = 0;
+  function mostra(lista){
+    function vedi(o){
+      Array.prototype.forEach.call(fogli.children, function(b){ b.classList.toggle('on', b.textContent === o.nome); });
+      corpo.replaceChildren(disegnaFoglio(o.modello())); corpo.scrollTop = 0; corpo.scrollLeft = 0;
     }
-    if (nomi.length > 1) nomi.forEach(function(n){ fogli.appendChild(h('button', { type:'button', onclick:function(){ mostra(n); } }, n)); });
-    mostra(nomi[0]);
+    lista.forEach(function(o){ fogli.appendChild(h('button', { type:'button', onclick:function(){ vedi(o); } }, o.nome)); });
+    vedi(lista[0]);
+  }
+  function semplice(buf){
+    return caricaScript(XLSX_JS, 'XLSX').then(function(){
+      var wb = XLSX.read(new Uint8Array(buf), { type:'array', cellNF:true });
+      var nomi = wb.SheetNames.filter(function(n, i){ var s = ((wb.Workbook && wb.Workbook.Sheets) || [])[i]; return !(s && s.Hidden); });
+      mostra((nomi.length ? nomi : wb.SheetNames).map(function(n){ return { nome:n, modello:function(){ return modelloSemplice(wb.Sheets[n]); } }; }));
+    });
+  }
+  fetch(url).then(function(x){ if (!x.ok) throw new Error('file'); return x.arrayBuffer(); }).then(function(buf){
+    if (!/\.xls[xm]$/i.test(url.split('?')[0])) return semplice(buf);
+    return caricaScript(EXCEL_JS, 'ExcelJS').then(function(){ return new ExcelJS.Workbook().xlsx.load(buf.slice(0)); }).then(function(wb){
+      var tema = xlTema(wb), ws = wb.worksheets.filter(function(w){ return w.state !== 'hidden' && w.state !== 'veryHidden'; });
+      if (!ws.length) ws = wb.worksheets;
+      if (!ws.length) throw new Error('vuoto');
+      mostra(ws.map(function(w){ return { nome:w.name, modello:function(){ return modelloExcel(w, tema); } }; }));
+    }).catch(function(){ fogli.replaceChildren(); return semplice(buf); });
   }).catch(function(){
+    fogli.replaceChildren();
     corpo.replaceChildren(h('p', { class:'fg-msg' }, 'Non riesco ad aprire il foglio qui dentro. Puoi scaricarlo con il pulsante «Scarica».'));
   });
 }
 $('#fg-close').addEventListener('click', function(){ $('#fg').close(); });
 $('#fg').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
+/* la riga di un documento si apre toccandola in qualsiasi punto, non solo sull'icona */
+document.addEventListener('click', function(e){
+  if (!e.target || !e.target.closest || e.target.closest('a,button,input,select,textarea,label,dialog')) return;
+  var r = e.target.closest('.row'), b = r ? r.querySelector('.graffetta, .side a[href]') : null;
+  if (b) b.click();
+});
 document.addEventListener('click', function(e){
   var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
   if (!a || a.hasAttribute('data-scarica') || !/\.(xlsx|xlsm|xls|csv)$/i.test(a.href.split('?')[0].split('#')[0])) return;
@@ -2085,7 +2254,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'a39cc7106538';
+  var V = '2de7d15418ac';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
