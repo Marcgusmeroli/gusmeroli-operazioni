@@ -589,11 +589,12 @@ body.vetro .chart,body.vetro .gantt{background:var(--panel);border:1px solid rgb
 body.vetro main :is(details.acc,.panel,.blocco-op,.interno) :is(table,.chart,.gantt){background:transparent;border:0;border-radius:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.vetro main :is(details.acc,.panel,.blocco-op,.interno) :is(th,td):first-child{padding-left:0}
 /* aggiornamenti: una scheda per notizia, i documenti come collegamenti nel testo */
-body.vetro .entry,body.vetro .entry:last-child{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:20px 22px;margin-top:12px;
+body.vetro .entry,body.vetro .entry:last-child{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:20px 22px;margin-top:12px;position:relative;
   -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s}
 body.vetro .entry:hover{border-color:rgba(201,169,106,.45)}
 body.vetro .entry .date{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9A96A}
 body.vetro .entry-head h3{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.15}
+body.vetro .entry-head > .link{position:absolute;top:18px;right:22px}
 body.vetro .entry-body p{color:var(--ink2);font-size:16px}
 body.vetro .entry-docs{flex-direction:column;gap:0;margin-top:4px;border-top:1px solid rgba(255,255,255,.1)}
 .doc-chip{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.1);color:var(--ink);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer;transition:color .2s,padding .25s}
@@ -604,6 +605,10 @@ body.vetro .entry-docs{flex-direction:column;gap:0;margin-top:4px;border-top:1px
 .doc-chip:hover{color:#C9A96A;padding-left:8px}
 .doc-chip:hover .va{transform:translate(3px,-3px);opacity:1}
 body.vetro .photos button{border-radius:12px}
+.graffetta{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#C9A96A;cursor:pointer;flex:none;transition:background .25s,color .25s,transform .25s}
+.graffetta svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.graffetta:hover{background:#C9A96A;color:#141414;transform:translateY(-2px)}
+body.vetro .mini{align-items:center}
 /* avanzamento: ogni fase una scheda che si apre */
 body.vetro .fase-blk{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px 18px;margin-top:10px;gap:0;
   -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:border-color .3s}
@@ -615,8 +620,9 @@ body.vetro .fase-head{grid-template-columns:44px minmax(0,1fr) auto;align-items:
 body.vetro .fase-head .n{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(255,255,255,.08);color:var(--ink2)}
 body.vetro .fase-blk.fatto .n{background:#F4EFE6;color:#141414}
 body.vetro .fase-blk.in-corso .n{background:#C9A96A;color:#141414}
-body.vetro .fase-head .muted.prose{display:none}
-body.vetro .fase-blk[open] .fase-head .muted.prose{display:block}
+body.vetro .fase-blk + .fase-blk{margin-top:-20px}
+body.vetro .fase-head .muted.prose,body.vetro .fase-head .nota{display:none}
+body.vetro .fase-blk[open] .fase-head .muted.prose,body.vetro .fase-blk[open] .fase-head .nota{display:block}
 body.vetro .tasks{margin:14px 0 0 0;border-top:1px solid rgba(255,255,255,.1)}
 body.vetro .task{border-top:0;border-bottom:1px solid rgba(255,255,255,.07);padding:10px 0}
 body.vetro .task:last-child{border-bottom:0}
@@ -653,8 +659,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><button class="btn" id="lb-close" type="button">Chiudi</button></div><img id="lb-img" alt=""></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=e8048f6c95b9"></script>
-<script src="archivio.js?v=e8048f6c95b9"></script>
+<script src="config.js?v=d1d8008a5864"></script>
+<script src="archivio.js?v=d1d8008a5864"></script>
 <script>
 (function(){
 'use strict';
@@ -1060,8 +1066,10 @@ function vuoto(testo, azione){ return h('div', { class:'empty' }, h('p', {}, tes
 function modifica(fn){ return S.canEdit ? h('button', { class:'link', type:'button', onclick:fn }, 'Modifica') : null; }
 function allegato(a){
   if (!a || !a.id) return null;
-  if (/^image\//.test(a.tipo || '')) return h('button', { class:'link', type:'button', onclick:function(){ lightbox(a.id); } }, 'Apri');
-  return h('a', { href:blob(a.id), target:'_blank', rel:'noopener', class:'small' }, 'Apri');
+  var ico = sv('svg', { viewBox:'0 0 24 24', 'aria-hidden':'true' });
+  ico.appendChild(sv('path', { d:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6' }));
+  if (/^image\//.test(a.tipo || '')) return h('button', { class:'graffetta', type:'button', title:'Apri l’allegato', 'aria-label':'Apri l’allegato', onclick:function(){ lightbox(a.id); } }, ico);
+  return h('a', { class:'graffetta', href:blob(a.id), target:'_blank', rel:'noopener', title:'Apri l’allegato', 'aria-label':'Apri l’allegato' }, ico);
 }
 function scheda(lista){
   return h('dl', { class:'scheda' }, (lista || []).map(function(x){ return [h('dt', {}, x.k), h('dd', {}, x.v)]; }));
@@ -1804,7 +1812,8 @@ function pulsanteDoc(d){
   ico.appendChild(sv('path', { d:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6' }));
   var fr = sv('svg', { class:'va', viewBox:'0 0 24 24', 'aria-hidden':'true' });
   fr.appendChild(sv('path', { d:'M7 17L17 7M9 7h8v8' }));
-  var testo = [ico, h('span', { class:'t' }, d.titolo), fr];
+  var breve = String(d.titolo || '').replace(/_/g, ' ').replace(/\s*\([^)]*\)/g, '').replace(/\s*-\s*\d{4}-\d{2}-\d{2}\s*$/, '').replace(/\s+-\s+/g, ' · ').trim();
+  var testo = [ico, h('span', { class:'t' }, breve || d.titolo), fr];
   if (f && /^image\//.test(f.tipo || '')) return h('button', { class:'doc-chip', type:'button', onclick:function(){ lightbox(f.id); } }, testo);
   if (f || url) return h('a', { class:'doc-chip', href: f ? blob(f.id) : url, target:'_blank', rel:'noopener' }, testo);
   return h('button', { class:'doc-chip', type:'button', onclick:function(){ vai('documenti'); } }, testo);
@@ -1971,7 +1980,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'e8048f6c95b9';
+  var V = 'd1d8008a5864';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
