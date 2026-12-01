@@ -294,11 +294,25 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #fg table.xl thead th{top:0;z-index:2}
 #fg table.xl tbody th{left:0;z-index:1}
 #fg table.xl thead th:first-child{left:0;z-index:3}
+#pd{width:min(1240px,calc(100% - 16px));height:calc(100dvh - 16px);max-width:none;max-height:none;padding:0;border:0;border-radius:14px;background:#201E1B;color:#F4EFE6;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#pd[open]{display:flex;flex-direction:column}
+#pd::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#pd .pd-bar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;background:#0B0B0B}
+#pd .pd-tit{flex:1;min-width:0;font-family:var(--serif);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pd .pd-btn,#lb .pd-btn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:15px;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,border-color .2s;flex:none}
+#pd .pd-btn:hover,#lb .pd-btn:hover{background:#C9A96A;color:#141414;border-color:transparent}
+#pd .pd-corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 16px}
+#pd .pd-msg{padding:40px 20px;text-align:center;color:#B5AD9C}
+#pd .pd-msg a{color:#C9A96A}
+#pd .pd-pag{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#pd .pd-pag canvas{display:block;width:100%;height:100%}
+#pd .pd-link{position:absolute;display:block}
+#pd .pd-link:hover{background:rgba(201,169,106,.22)}
 #lb{width:min(1500px,calc(100% - 16px));max-width:none;max-height:calc(100dvh - 16px);background:var(--band);color:var(--on-band);border:0;border-radius:16px;padding:0;overflow:hidden}
 #lb::backdrop{background:rgba(0,0,0,.82)}
 #lb img{display:block;max-width:100%;max-height:calc(100dvh - 96px);margin:auto}
 #lb .lb-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 18px}
-#lb .lb-tit{font-family:var(--serif);font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .lb-tit{flex:1;font-family:var(--serif);font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lb .lb-tit small{color:var(--on-band-2);font-size:13px;margin-left:10px}
 #lb .lb-scena{position:relative;padding:0 0 12px}
 #lb .lb-freccia{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(11,11,11,.6);color:#F4EFE6;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
@@ -700,11 +714,12 @@ body.vetro .task:last-child{border-bottom:0}
 
 <dialog id="dlg"></dialog>
 <dialog id="fg"><div class="fg-bar"><div class="fg-tit" id="fg-tit"></div><a class="fg-btn" id="fg-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="fg-btn" id="fg-close" type="button">Chiudi</button></div><div class="fg-corpo" id="fg-corpo"></div><div class="fg-fogli" id="fg-fogli"></div></dialog>
-<dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><button class="btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
+<dialog id="pd"><div class="pd-bar"><div class="pd-tit" id="pd-tit"></div><a class="pd-btn" id="pd-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="pd-close" type="button">Chiudi</button></div><div class="pd-corpo" id="pd-corpo"></div></dialog>
+<dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=23ee2632c0d7"></script>
-<script src="archivio.js?v=23ee2632c0d7"></script>
+<script src="config.js?v=84aac213f01d"></script>
+<script src="archivio.js?v=84aac213f01d"></script>
 <script>
 (function(){
 'use strict';
@@ -1113,7 +1128,7 @@ function allegato(a){
   var ico = sv('svg', { viewBox:'0 0 24 24', 'aria-hidden':'true' });
   ico.appendChild(sv('path', { d:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6' }));
   if (/^image\//.test(a.tipo || '')) return h('button', { class:'graffetta', type:'button', title:'Apri l’allegato', 'aria-label':'Apri l’allegato', onclick:function(){ lightbox(a.id, null, a.nome); } }, ico);
-  return h('a', { class:'graffetta', href:blob(a.id), target:'_blank', rel:'noopener', title:'Apri l’allegato', 'aria-label':'Apri l’allegato' }, ico);
+  return h('a', { class:'graffetta', 'data-pdf':a.tipo === 'application/pdf' || null, href:blob(a.id), target:'_blank', rel:'noopener', title:'Apri l’allegato', 'aria-label':'Apri l’allegato' }, ico);
 }
 function scheda(lista){
   return h('dl', { class:'scheda' }, (lista || []).map(function(x){ return [h('dt', {}, x.k), h('dd', {}, x.v)]; }));
@@ -1871,7 +1886,7 @@ function pulsanteDoc(d){
   var breve = String(d.titolo || '').replace(/_/g, ' ').replace(/\s*\([^)]*\)/g, '').replace(/\s*-\s*\d{4}-\d{2}-\d{2}\s*$/, '').replace(/\s+-\s+/g, ' · ').trim();
   var testo = [ico, h('span', { class:'t' }, breve || d.titolo), fr];
   if (f && /^image\//.test(f.tipo || '')) return h('button', { class:'doc-chip', type:'button', onclick:function(){ lightbox(f.id, null, d.titolo); } }, testo);
-  if (f || url) return h('a', { class:'doc-chip', href: f ? blob(f.id) : url, target:'_blank', rel:'noopener' }, testo);
+  if (f || url) return h('a', { class:'doc-chip', 'data-pdf':(f && f.tipo === 'application/pdf') || null, href: f ? blob(f.id) : url, target:'_blank', rel:'noopener' }, testo);
   return h('button', { class:'doc-chip', type:'button', onclick:function(){ vai('documenti'); } }, testo);
 }
 function voceDiario(x){
@@ -1952,11 +1967,82 @@ function vDiario(){
   ];
 }
 
+/* indirizzo che fa scaricare il file col suo nome, invece di aprirlo */
+function urlScarica(url, nome){
+  if (!url || url.indexOf('/storage/v1/') < 0) return url;
+  var est = (/\.([a-z0-9]{2,5})$/i.exec(url.split('?')[0]) || [])[1] || '';
+  nome = String(nome || 'documento').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  if (est && !new RegExp('\\.' + est + '$', 'i').test(nome)) nome += '.' + est;
+  return url + (url.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent(nome);
+}
+/* visore dei PDF: le pagine si leggono dentro l'app, senza uscire e senza bisogno di Drive */
+var PDF_JS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDF_W = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+var PD = { doc:null, oss:null, n:0 };
+function chiudiPdf(){
+  if (PD.oss) { PD.oss.disconnect(); PD.oss = null; }
+  if (PD.doc) { try { PD.doc.destroy(); } catch (e) {} PD.doc = null; }
+}
+function apriPdf(url, titolo){
+  var corpo = $('#pd-corpo'), giro = ++PD.n;
+  chiudiPdf();
+  $('#pd-tit').textContent = titolo || 'Documento';
+  $('#pd-dl').href = urlScarica(url, titolo || 'documento');
+  corpo.replaceChildren(h('p', { class:'pd-msg' }, 'Apro il documento…'));
+  if (!$('#pd').open) $('#pd').showModal();
+  caricaScript(PDF_JS, 'pdfjsLib').then(function(){
+    pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_W;
+    return pdfjsLib.getDocument({ url:url }).promise;
+  }).then(function(doc){
+    if (giro !== PD.n) { doc.destroy(); return; }
+    PD.doc = doc; corpo.replaceChildren(); corpo.scrollTop = 0;
+    var larg = Math.max(240, Math.min(corpo.clientWidth - 16, 1100)), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    /* disegno solo le pagine vicine a quella che si sta guardando: sul telefono un PDF lungo non pesa */
+    PD.oss = new IntersectionObserver(function(voci){ voci.forEach(function(v){ if (v.isIntersecting) v.target._disegna(); else v.target._libera(); }); }, { root:corpo, rootMargin:'120% 0px' });
+    var catena = Promise.resolve();
+    function pagina(i){
+      return doc.getPage(i).then(function(pag){
+        if (giro !== PD.n) return;
+        var sc = larg / pag.getViewport({ scale:1 }).width, vp = pag.getViewport({ scale:sc });
+        var box = h('div', { class:'pd-pag', style:'width:' + Math.round(vp.width) + 'px;height:' + Math.round(vp.height) + 'px' }), lavoro = null, fatto = false;
+        box._disegna = function(){
+          if (fatto || lavoro) return;
+          var cv = document.createElement('canvas'), v2 = pag.getViewport({ scale:sc * dpr });
+          cv.width = Math.floor(v2.width); cv.height = Math.floor(v2.height); box.insertBefore(cv, box.firstChild);
+          var l = lavoro = pag.render({ canvasContext:cv.getContext('2d'), viewport:v2 });
+          l.promise.then(function(){ if (lavoro === l) { fatto = true; lavoro = null; } }, function(){ if (lavoro === l) lavoro = null; });
+        };
+        box._libera = function(){
+          if (lavoro) { try { lavoro.cancel(); } catch (e) {} lavoro = null; }
+          var cv = box.querySelector('canvas'); if (cv) { cv.width = 0; cv.height = 0; cv.remove(); }
+          fatto = false;
+        };
+        pag.getAnnotations().then(function(an){
+          an.forEach(function(a){
+            if (a.subtype !== 'Link' || !a.url || !/^https?:/i.test(a.url)) return;
+            var r = vp.convertToViewportRectangle(a.rect), x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]);
+            box.appendChild(h('a', { class:'pd-link', 'data-scarica':true, href:a.url, target:'_blank', rel:'noopener', 'aria-label':'Apri il collegamento',
+              style:'left:' + x + 'px;top:' + y + 'px;width:' + Math.abs(r[2] - r[0]) + 'px;height:' + Math.abs(r[3] - r[1]) + 'px' }));
+          });
+        }, function(){});
+        corpo.appendChild(box); PD.oss.observe(box);
+      });
+    }
+    for (var i = 1; i <= doc.numPages; i++) (function(i){ catena = catena.then(function(){ return giro === PD.n ? pagina(i) : null; }); })(i);
+    return catena;
+  }).catch(function(){
+    if (giro !== PD.n) return;
+    corpo.replaceChildren(h('p', { class:'pd-msg' }, 'Non riesco ad aprirlo qui. ', h('a', { href:url, target:'_blank', rel:'noopener', 'data-scarica':true }, 'Aprilo in una nuova scheda')));
+  });
+}
+$('#pd-close').addEventListener('click', function(){ $('#pd').close(); });
+$('#pd').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#pd').addEventListener('close', function(){ PD.n++; chiudiPdf(); $('#pd-corpo').replaceChildren(); });
 /* visore delle immagini: titolo, e frecce per scorrere le altre immagini della stessa cartella */
 var LB = { lista:[], i:0 };
 function lbMostra(){
   var x = LB.lista[LB.i] || {}, piu = LB.lista.length > 1;
   $('#lb-img').src = blob(x.id); $('#lb-img').alt = x.titolo || '';
+  $('#lb-dl').href = urlScarica(blob(x.id), x.titolo || 'immagine');
   var t = $('#lb-tit'); t.textContent = x.titolo || '';
   if (piu) { var n = document.createElement('small'); n.textContent = (LB.i + 1) + ' di ' + LB.lista.length; t.appendChild(n); }
   $('#lb-prec').hidden = $('#lb-succ').hidden = !piu;
@@ -2186,7 +2272,7 @@ function disegnaFoglio(M){
 function apriFoglio(url, titolo){
   var corpo = $('#fg-corpo'), fogli = $('#fg-fogli');
   $('#fg-tit').textContent = titolo || 'Foglio di calcolo';
-  $('#fg-dl').href = url;
+  $('#fg-dl').href = urlScarica(url, titolo || 'foglio');
   fogli.replaceChildren(); corpo.replaceChildren(h('p', { class:'fg-msg' }, 'Apro il foglio…'));
   if (!$('#fg').open) $('#fg').showModal();
   function mostra(lista){
@@ -2227,11 +2313,14 @@ document.addEventListener('click', function(e){
 });
 document.addEventListener('click', function(e){
   var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-  if (!a || a.hasAttribute('data-scarica') || !/\.(xlsx|xlsm|xls|csv)$/i.test(a.href.split('?')[0].split('#')[0])) return;
+  if (!a || a.hasAttribute('data-scarica') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  var via = a.href.split('?')[0].split('#')[0], foglio = /\.(xlsx|xlsm|xls|csv)$/i.test(via);
+  var pdf = !foglio && a.href.indexOf('/storage/v1/') >= 0 && (a.hasAttribute('data-pdf') || /\.pdf$/i.test(via));
+  if (!foglio && !pdf) return;
   e.preventDefault();
   var t = a.querySelector('.t'), r = a.closest('.row,.entry,article,tr,li');
   if (!t && !a.textContent.trim() && r) t = r.querySelector('h3,h4,strong,.t,td');
-  apriFoglio(a.href, ((t ? t.textContent : a.textContent) || '').trim());
+  (pdf ? apriPdf : apriFoglio)(a.href, ((t ? t.textContent : a.textContent) || '').trim());
 });
 
 
@@ -2315,7 +2404,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '23ee2632c0d7';
+  var V = '84aac213f01d';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
