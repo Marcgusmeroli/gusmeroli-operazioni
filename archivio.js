@@ -293,8 +293,10 @@ function schermoOperazioni(){
   var ops = elenco.filter(function(o){ return o.id !== SOC; });
   var capitale = 0, ricavi = 0;
   ops.forEach(function(o){ capitale += o.capitale; ricavi += o.ricavi; });
-  var nome = String((utente && utente.email) || '').split('@')[0].split(/[._-]/)[0];
-  nome = nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : '';
+  var NOMI = { 'vendite@lamodernadue.it':'Michel' };   /* caselle che non portano il nome della persona */
+  var posta = String((utente && utente.email) || '').toLowerCase();
+  var nome = posta.split('@')[0].split(/[._-]/)[0];
+  nome = NOMI[posta] || (nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : '');
   var griglia = el('div', { class:'hp-griglia' });
   ops.forEach(function(o, i){
     var barre = el('span', { class:'hp-fasi', role:'img', 'aria-label':o.fase || 'Fasi da impostare' });
