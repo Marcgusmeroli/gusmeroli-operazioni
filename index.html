@@ -301,7 +301,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #pd .pd-tit{flex:1;min-width:0;font-family:var(--serif);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pd .pd-btn,#lb .pd-btn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:15px;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,border-color .2s;flex:none}
 #pd .pd-btn:hover,#lb .pd-btn:hover{background:#C9A96A;color:#141414;border-color:transparent}
-#pd .pd-corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 16px}
+#pd .pd-corpo{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 16px}
 #pd .pd-msg{padding:40px 20px;text-align:center;color:#B5AD9C}
 #pd .pd-msg a{color:#C9A96A}
 #pd .pd-pag{position:relative;margin:0 auto 10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.4)}
@@ -718,8 +718,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=84aac213f01d"></script>
-<script src="archivio.js?v=84aac213f01d"></script>
+<script src="config.js?v=c70cf02c64c8"></script>
+<script src="archivio.js?v=c70cf02c64c8"></script>
 <script>
 (function(){
 'use strict';
@@ -1997,7 +1997,18 @@ function apriPdf(url, titolo){
     PD.doc = doc; corpo.replaceChildren(); corpo.scrollTop = 0;
     var larg = Math.max(240, Math.min(corpo.clientWidth - 16, 1100)), dpr = Math.min(window.devicePixelRatio || 1, 2);
     /* disegno solo le pagine vicine a quella che si sta guardando: sul telefono un PDF lungo non pesa */
-    PD.oss = new IntersectionObserver(function(voci){ voci.forEach(function(v){ if (v.isIntersecting) v.target._disegna(); else v.target._libera(); }); }, { root:corpo, rootMargin:'120% 0px' });
+    var atteso = false;
+    function guarda(){
+      atteso = false; if (giro !== PD.n) return;
+      var su = corpo.scrollTop - corpo.clientHeight * 1.2, giu = corpo.scrollTop + corpo.clientHeight * 2.2;
+      Array.prototype.forEach.call(corpo.children, function(b){
+        if (!b._disegna) return;
+        if (b.offsetTop + b.offsetHeight >= su && b.offsetTop <= giu) b._disegna(); else b._libera();
+      });
+    }
+    function presto(){ if (!atteso) { atteso = true; setTimeout(guarda, 60); } }
+    corpo.addEventListener('scroll', presto, { passive:true });
+    PD.oss = { disconnect:function(){ corpo.removeEventListener('scroll', presto); } };
     var catena = Promise.resolve();
     function pagina(i){
       return doc.getPage(i).then(function(pag){
@@ -2024,7 +2035,7 @@ function apriPdf(url, titolo){
               style:'left:' + x + 'px;top:' + y + 'px;width:' + Math.abs(r[2] - r[0]) + 'px;height:' + Math.abs(r[3] - r[1]) + 'px' }));
           });
         }, function(){});
-        corpo.appendChild(box); PD.oss.observe(box);
+        corpo.appendChild(box); presto();
       });
     }
     for (var i = 1; i <= doc.numPages; i++) (function(i){ catena = catena.then(function(){ return giro === PD.n ? pagina(i) : null; }); })(i);
@@ -2404,7 +2415,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '84aac213f01d';
+  var V = 'c70cf02c64c8';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
