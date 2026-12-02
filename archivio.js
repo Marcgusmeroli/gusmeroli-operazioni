@@ -288,15 +288,19 @@ function svg(d){
 }
 var FRECCIA = 'M5 12h14M13 6l6 6-6 6', PERSONE = 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1a4 4 0 0 0-3-3.9M15.5 4.1a3 3 0 0 1 0 5.8',
     PIU = 'M12 5v14M5 12h14', PALAZZO = 'M4 20V6l8-3v17M12 9l8 2v9M2 20h20M7 9v0M7 13v0M7 17v0M16 14v0M16 17v0';
+/* il nome con cui salutare chi è entrato: di norma la prima parte dell'email */
+function nomeUtente(){
+  var NOMI = { 'vendite@lamodernadue.it':'Michel' };   /* caselle che non portano il nome della persona */
+  var posta = String((utente && utente.email) || '').toLowerCase();
+  var nome = posta.split('@')[0].split(/[._-]/)[0];
+  return NOMI[posta] || (nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : '');
+}
 function schermoOperazioni(){
   var vecchio = document.getElementById('accesso'); if (vecchio) vecchio.remove();
   var ops = elenco.filter(function(o){ return o.id !== SOC; });
   var capitale = 0, ricavi = 0;
   ops.forEach(function(o){ capitale += o.capitale; ricavi += o.ricavi; });
-  var NOMI = { 'vendite@lamodernadue.it':'Michel' };   /* caselle che non portano il nome della persona */
-  var posta = String((utente && utente.email) || '').toLowerCase();
-  var nome = posta.split('@')[0].split(/[._-]/)[0];
-  nome = NOMI[posta] || (nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : '');
+  var nome = nomeUtente();
   var griglia = el('div', { class:'hp-griglia' });
   ops.forEach(function(o, i){
     var barre = el('span', { class:'hp-fasi', role:'img', 'aria-label':o.fase || 'Fasi da impostare' });
@@ -410,6 +414,7 @@ function schermoAccessi(o){
 
 function dopoAccesso(sessione){
   utente = sessione.user;
+  window.GUSMEROLI_NOME = nomeUtente();
   schermo(el('p', {}, 'Carico i dati…'));
   Promise.all([
     sb.from('accessi').select('email,operazione,ruolo,nome'),

@@ -335,6 +335,31 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .passo-info .pt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .passo-info .pt strong{font-size:16px}
 .fase-blk.lampo{border-color:#C9A96A!important;box-shadow:0 0 0 2px rgba(201,169,106,.5),0 0 24px rgba(201,169,106,.35)!important;transition:box-shadow .3s,border-color .3s}
+#benvenuto{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));color:#F4EFE6;
+  background:linear-gradient(180deg,rgba(11,11,11,.55) 0,rgba(11,11,11,.72) 55%,rgba(11,11,11,.92) 100%),var(--sfondo,url(sfondo.jpg)) center/cover no-repeat,#0B0B0B;transition:opacity .5s,transform .5s}
+#benvenuto.via{opacity:0;transform:scale(1.03);pointer-events:none}
+#benvenuto .bv-dentro{width:min(760px,100%);display:flex;flex-direction:column;gap:16px;margin:auto}
+#benvenuto .bv-dentro > *{animation:bv-su .7s cubic-bezier(.2,.7,.2,1) both}
+#benvenuto .bv-dentro > :nth-child(2){animation-delay:.08s}#benvenuto .bv-dentro > :nth-child(3){animation-delay:.16s}#benvenuto .bv-dentro > :nth-child(4){animation-delay:.26s}#benvenuto .bv-dentro > :nth-child(5){animation-delay:.38s}#benvenuto .bv-dentro > :nth-child(6){animation-delay:.52s}
+@keyframes bv-su{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#benvenuto .bv-logo{height:20px;width:auto;align-self:flex-start;margin-bottom:18px}
+#benvenuto .bv-occhiello{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#C9A96A;margin:0}
+#benvenuto h1{font-family:var(--serif);font-weight:400;font-size:clamp(46px,11vw,88px);line-height:1;margin:0;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.5)}
+#benvenuto .bv-testo{font-size:18px;line-height:1.45;max-width:46ch;color:#E8E1D3;margin:0}
+#benvenuto .bv-testo strong{color:#C9A96A;font-weight:400}
+#benvenuto .bv-dati{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+#benvenuto .bv-dato{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:18px;background:rgba(21,19,16,.55);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);min-width:0}
+#benvenuto .bv-dato .l{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:#C9A96A}
+#benvenuto .bv-dato .v{font-family:var(--serif);font-size:clamp(22px,3.4vw,30px);line-height:1.1;color:#fff}
+#benvenuto .bv-dato .s{font-size:13px;color:#D5CDBD}
+#benvenuto .bv-entra{align-self:flex-start;display:inline-flex;align-items:center;gap:14px;margin-top:14px;height:56px;padding:0 8px 0 26px;border-radius:999px;border:0;background:#C9A96A;color:#141414;font-family:var(--serif);font-size:18px;cursor:pointer;box-shadow:0 12px 34px -10px rgba(201,169,106,.7);transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,background .3s}
+#benvenuto .bv-entra span{width:40px;height:40px;border-radius:50%;background:#141414;color:#C9A96A;display:flex;align-items:center;justify-content:center;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+#benvenuto .bv-entra svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#benvenuto .bv-entra:hover{transform:translateY(-3px);background:#D8BB80;box-shadow:0 18px 40px -10px rgba(201,169,106,.85)}
+#benvenuto .bv-entra:hover span{transform:translateX(4px)}
+#benvenuto .bv-entra:active{transform:scale(.97)}
+@media (max-width:640px){#benvenuto{align-items:flex-end}#benvenuto .bv-dati{grid-template-columns:minmax(0,1fr);gap:8px}#benvenuto .bv-dato{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:12px 16px}#benvenuto .bv-dato .l{width:100%}#benvenuto .bv-entra{align-self:stretch;justify-content:space-between}}
+@media (prefers-reduced-motion:reduce){#benvenuto .bv-dentro > *{animation:none}}
 #anteprima{position:fixed;z-index:60;font-family:var(--serif)}
 #anteprima.su{top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#C9A96A;color:#141414;font-size:15px}
 #anteprima.giu{bottom:calc(92px + env(safe-area-inset-bottom));right:12px}
@@ -766,8 +791,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=37950002f2eb"></script>
-<script src="archivio.js?v=37950002f2eb"></script>
+<script src="config.js?v=6186dfdf5084"></script>
+<script src="archivio.js?v=6186dfdf5084"></script>
 <script>
 (function(){
 'use strict';
@@ -1372,7 +1397,7 @@ function vOggi(){
   return [
     h('section', { class:'intro' },
       h('div', { class:'intro-text' },
-        h('p', { class:'eyebrow' }, [S.canEdit ? op.codice : null, op.citta, op.zona].filter(Boolean).join(' · ')),
+        h('p', { class:'eyebrow' }, [S.canEdit ? op.codice : (window.GUSMEROLI_NOME ? 'Ciao ' + window.GUSMEROLI_NOME : null), op.citta, op.zona].filter(Boolean).join(' · ')),
         h('h1', { class:'compact' }, op.nome),
         h('p', { class:'live' }, h('i', {}), 'Dati in tempo reale', quando() ? ' · ' + quando() : '')),
       h('div', { class:'intro-side' }, op.stato ? pill('gold', op.stato) : null, S.canEdit ? btn('Modifica dati', editOp, 'ghost') : null)),
@@ -2024,10 +2049,34 @@ var GREZZI = {};
 /* l'amministratore può guardare l'operazione come la vede un investitore, senza usare le credenziali di nessuno */
 function anteprima(){ try { return sessionStorage.getItem('gusmeroli-anteprima') === '1'; } catch (e) { return false; } }
 function setAnteprima(si){
-  try { if (si) sessionStorage.setItem('gusmeroli-anteprima', '1'); else sessionStorage.removeItem('gusmeroli-anteprima'); } catch (e) {}
+  try { if (si) { sessionStorage.setItem('gusmeroli-anteprima', '1'); sessionStorage.removeItem('gusmeroli-benv'); } else sessionStorage.removeItem('gusmeroli-anteprima'); } catch (e) {}
   S.canEdit = !!S.puoModificare && !si;
   if (si && !soc()) S.view = 'oggi';
   render(); window.scrollTo(0, 0);
+}
+/* Benvenuto dell'investitore: la prima volta che entra nella sessione trova una pagina d'ingresso col suo nome e i tre numeri che gli interessano */
+function benvenuto(){
+  var gia = $('#benvenuto');
+  if (S.canEdit || S.puoModificare === undefined || !S.op || soc() || !S.fasi.length) { if (gia && S.canEdit) gia.remove(); return; }
+  if (gia) return;
+  try { if (sessionStorage.getItem('gusmeroli-benv') === OP_ID) return; sessionStorage.setItem('gusmeroli-benv', OP_ID); } catch (e) {}
+  var op = S.op, p = previsione(), q = quota(), ps = parti(), qs = ps.length ? (Number(ps[0].quota) || 50) / 100 : 1;
+  var cur = faseAttuale(), n = cur ? S.fasi.indexOf(cur) + 1 : S.fasi.length, nome = window.GUSMEROLI_NOME || '';
+  function dato(l, v, s){ return h('div', { class:'bv-dato' }, h('span', { class:'l' }, l), h('span', { class:'v' }, v), s ? h('span', { class:'s' }, s) : null); }
+  var fr = sv('svg', { viewBox:'0 0 24 24', 'aria-hidden':'true' }); fr.appendChild(sv('path', { d:'M5 12h14M13 6l6 6-6 6' }));
+  var box = h('div', { id:'benvenuto', role:'dialog', 'aria-modal':'true', 'aria-label':'Benvenuto' },
+    h('div', { class:'bv-dentro' },
+      h('img', { class:'bv-logo', src:'logo-bianco.png', alt:'Gusmeroli' }),
+      h('p', { class:'bv-occhiello' }, ['Area riservata', op.citta, op.zona].filter(Boolean).join(' · ')),
+      h('h1', {}, nome ? 'Ciao ' + nome : 'Bentornato'),
+      h('p', { class:'bv-testo' }, 'Bentornato nella tua operazione di ', h('strong', {}, op.nome), '. Avanzamento, documenti e novità sono aggiornati in tempo reale.'),
+      h('div', { class:'bv-dati' },
+        dato(ps.length > 1 ? 'Utile atteso · la tua quota' : 'Utile atteso', eur0(p.atteso * (1 - q) * qs), 'rendimento ' + pct(p.costo ? p.atteso * (1 - q) / p.costo : 0)),
+        dato('A che punto siamo', cur ? 'Fase ' + n + ' di ' + S.fasi.length : 'Conclusa', cur ? cur.titolo : 'Operazione chiusa'),
+        dato('Rientro previsto', op.dataVenditaPrevista ? data(op.dataVenditaPrevista) : '–', 'capitale più utile')),
+      h('button', { type:'button', class:'bv-entra', onclick:function(){ box.classList.add('via'); setTimeout(function(){ box.remove(); }, 520); } }, 'Entra nell’operazione', h('span', {}, fr))));
+  document.body.appendChild(box);
+  var b = box.querySelector('.bv-entra'); if (b) b.focus();
 }
 function barraAnteprima(){
   var b = $('#anteprima'), su = anteprima() && S.puoModificare, giu = S.puoModificare && !anteprima() && !soc() && S.op;
@@ -2481,6 +2530,7 @@ function vai(v){ v = ALIAS[v] || v; if (v === 'documenti' && S.view === 'documen
 function render(){
   applicaRiservato();
   barraAnteprima();
+  benvenuto();
   var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
   if (soc() && S.view !== 'documenti') S.view = 'cassa';
   document.body.classList.add('vetro');
@@ -2558,7 +2608,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '37950002f2eb';
+  var V = '6186dfdf5084';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
