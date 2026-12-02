@@ -318,7 +318,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #pd .pd-link:hover{background:rgba(201,169,106,.22)}
 #anteprima{position:fixed;z-index:60;font-family:var(--serif)}
 #anteprima.su{top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#C9A96A;color:#141414;font-size:15px}
-#anteprima.giu{top:calc(12px + env(safe-area-inset-top));right:12px}
+#anteprima.giu{bottom:calc(92px + env(safe-area-inset-bottom));right:12px}
+@media (min-width:821px){#anteprima.giu{bottom:18px;right:18px}}
 #anteprima button{height:34px;padding:0 14px;border-radius:999px;font-family:var(--serif);font-size:14px;cursor:pointer;transition:background .2s,color .2s}
 #anteprima.su button{border:1px solid #141414;background:#141414;color:#F4EFE6}
 #anteprima.giu button{border:1px solid rgba(255,255,255,.3);background:rgba(11,11,11,.7);color:#F4EFE6;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -746,8 +747,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=136e8d62ccf5"></script>
-<script src="archivio.js?v=136e8d62ccf5"></script>
+<script src="config.js?v=3926f28333b2"></script>
+<script src="archivio.js?v=3926f28333b2"></script>
 <script>
 (function(){
 'use strict';
@@ -2485,7 +2486,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '136e8d62ccf5';
+  var V = '3926f28333b2';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
