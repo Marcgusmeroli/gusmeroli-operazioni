@@ -316,6 +316,17 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #pd .pd-pag canvas{display:block;width:100%;height:100%}
 #pd .pd-link{position:absolute;display:block}
 #pd .pd-link:hover{background:rgba(201,169,106,.22)}
+.passi{display:flex;gap:5px;padding:6px 0 2px}
+.passi button{flex:1;min-width:0;height:22px;padding:0;border:1px solid transparent;border-radius:7px;background:rgba(255,255,255,.14);cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,border-color .2s,background .2s}
+.passi button.fatto{background:#F4EFE6}
+.passi button.in-corso{background:#C9A96A;box-shadow:0 0 10px rgba(201,169,106,.6)}
+.passi button:hover,.passi button:focus-visible,.passi button.sel{transform:translateY(-3px) scaleY(1.25);border-color:#C9A96A;box-shadow:0 0 0 2px rgba(201,169,106,.45),0 6px 16px rgba(0,0,0,.4);outline:0}
+.passi button.sel{border-color:#fff}
+.passo-info{display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 12px;border:1px solid rgba(201,169,106,.35);border-radius:12px;background:rgba(201,169,106,.08)}
+.passo-info .pn{font-family:var(--serif);font-size:22px;color:#C9A96A;flex:none}
+.passo-info .pt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.passo-info .pt strong{font-size:16px}
+.fase-blk.lampo{border-color:#C9A96A!important;box-shadow:0 0 0 2px rgba(201,169,106,.5),0 0 24px rgba(201,169,106,.35)!important;transition:box-shadow .3s,border-color .3s}
 #anteprima{position:fixed;z-index:60;font-family:var(--serif)}
 #anteprima.su{top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#C9A96A;color:#141414;font-size:15px}
 #anteprima.giu{bottom:calc(92px + env(safe-area-inset-bottom));right:12px}
@@ -747,8 +758,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=df5db4d3cbde"></script>
-<script src="archivio.js?v=df5db4d3cbde"></script>
+<script src="config.js?v=1af0599a6671"></script>
+<script src="archivio.js?v=1af0599a6671"></script>
 <script>
 (function(){
 'use strict';
@@ -1229,6 +1240,7 @@ function accEl(chiave, aperto, cls){
   appendAll(d, Array.prototype.slice.call(arguments, 3));
   return d;
 }
+function idEl(id, el){ el.id = id; return el; }
 function acc(chiave, titolo, corpo, aperto){
   return accEl(chiave, aperto, 'acc', h('summary', {}, titolo), h('div', { class:'acc-body' }, corpo));
 }
@@ -1677,12 +1689,35 @@ function vPiano(){
       return S.fasi.length ? h('div', { class:'siamo-qui' },
         h('span', { class:'l' }, cur ? 'Siamo qui · fase ' + n + ' di ' + S.fasi.length : 'Operazione conclusa'),
         cur ? h('strong', {}, cur.titolo) : null,
-        h('div', { class:'steps', role:'img', 'aria-label':'Fase ' + n + ' di ' + S.fasi.length }, S.fasi.map(function(f){ return h('span', { class:f.stato, title:f.titolo }); })),
-        tutte ? h('span', { class:'small muted' }, fatte + ' di ' + tutte + ' attività completate · tocca una fase per vederne il dettaglio') : null) : null;
+        (function(){
+          /* ogni rettangolino è una fase: passandoci sopra si legge quale e quando, toccandolo si apre il suo dettaglio più sotto */
+          var info = h('div', { class:'passo-info', 'aria-live':'polite' });
+          function scrivi(f){
+            if (!f) { info.replaceChildren(h('span', { class:'small muted' }, 'Tocca un rettangolo per vedere la fase e le sue date')); return; }
+            var i = S.fasi.indexOf(f) + 1;
+            info.replaceChildren(h('span', { class:'pn' }, String(i).padStart(2, '0')),
+              h('span', { class:'pt' }, h('strong', {}, f.titolo), f.inizio ? h('span', { class:'small' }, f.inizio === f.fine || !f.fine ? data(f.inizio) : data(f.inizio) + ' → ' + data(f.fine)) : null),
+              pillStato(f.stato));
+          }
+          var scelta = S.fasi.filter(function(f){ return f.id === S.passo; })[0] || null;
+          var barra = h('div', { class:'passi', role:'group', 'aria-label':'Le fasi dell’operazione' }, S.fasi.map(function(f, i){
+            return h('button', { type:'button', class:(f.stato || 'da-fare') + (scelta === f ? ' sel' : ''), 'aria-label':'Fase ' + (i + 1) + ': ' + f.titolo,
+              onmouseenter:function(){ scrivi(f); }, onfocus:function(){ scrivi(f); },
+              onclick:function(){
+                S.passo = f.id; S.aperti['fase-' + f.id] = true; render();
+                var el = document.getElementById('blocco-fase-' + f.id);
+                if (el) { el.scrollIntoView({ behavior:'smooth', block:'center' }); el.classList.add('lampo'); setTimeout(function(){ el.classList.remove('lampo'); }, 1600); }
+              } });
+          }));
+          barra.addEventListener('mouseleave', function(){ scrivi(scelta); });
+          scrivi(scelta);
+          return [barra, info];
+        })(),
+        tutte ? h('span', { class:'small muted' }, fatte + ' di ' + tutte + ' attività completate') : null) : null;
     })(),
     S.fasi.length ? S.fasi.map(function(f, i){
       var az = S.azioni.filter(function(a){ return a.fase === f.id; }).sort(byOrdine);
-      return accEl('fase-' + f.id, false, 'fase-blk ' + (f.stato || 'da-fare'),
+      return idEl('blocco-fase-' + f.id, accEl('fase-' + f.id, false, 'fase-blk ' + (f.stato || 'da-fare'),
         h('summary', { class:'fase-head' },
           h('span', { class:'n' }, String(i + 1).padStart(2, '0')),
           h('div', { class:'stack', style:'gap:4px' }, h('h3', { style:'font-size:17px' }, f.titolo), f.descr ? h('p', { class:'muted small prose' }, f.descr) : null, f.nota ? h('p', { class:'nota' }, f.nota) : null),
@@ -1697,7 +1732,7 @@ function vPiano(){
             h('span', { class:'chi' }, S.canEdit ? (a.chi || '') : ''),
             h('span', { class:'when' + (S.canEdit && a.scadenza && a.scadenza < og && a.stato !== 'fatto' ? ' neg' : '') }, a.scadenza && (S.canEdit || a.stato !== 'fatto') ? data(a.scadenza) : ''),
             modifica(function(){ editAzione(a); }) || h('span', {}));
-        }), S.canEdit ? h('div', { class:'task' }, h('button', { class:'link', type:'button', style:'grid-column:1 / -1;text-align:left', onclick:function(){ editAzione(null, f.id); } }, 'Aggiungi attività')) : null));
+        }), S.canEdit ? h('div', { class:'task' }, h('button', { class:'link', type:'button', style:'grid-column:1 / -1;text-align:left', onclick:function(){ editAzione(null, f.id); } }, 'Aggiungi attività')) : null)));
     }) : vuoto('Nessuna fase inserita.', btn('Aggiungi la prima fase', function(){ editFase(); }))
   ];
 }
@@ -2495,7 +2530,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'df5db4d3cbde';
+  var V = '1af0599a6671';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
