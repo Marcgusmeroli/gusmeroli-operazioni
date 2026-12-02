@@ -736,7 +736,7 @@ body.vetro .task:last-child{border-bottom:0}
 <div class="wrap">
   <main id="view"></main>
   <footer>
-    <span>Gusmeroli S.R.L. · Viale Giacomo Matteotti 26, Cusano Milanino (MI) · P.IVA 14931400965 · Documento riservato alle parti dell’operazione</span>
+    <span>Gusmeroli S.R.L. · Viale Giacomo Matteotti 26, Cusano Milanino (MI) · Documento riservato alle parti dell’operazione</span>
     <span id="sync"></span>
   </footer>
 </div>
@@ -747,8 +747,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=d2eb4ac46624"></script>
-<script src="archivio.js?v=d2eb4ac46624"></script>
+<script src="config.js?v=df5db4d3cbde"></script>
+<script src="archivio.js?v=df5db4d3cbde"></script>
 <script>
 (function(){
 'use strict';
@@ -2495,7 +2495,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'd2eb4ac46624';
+  var V = 'df5db4d3cbde';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
