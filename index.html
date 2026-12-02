@@ -576,6 +576,12 @@ body.vetro .interno{border-style:dashed;border-color:rgba(255,255,255,.3);paddin
 body.vetro details.acc,body.vetro details.acc:last-child{padding-inline:18px;margin-top:10px}
 body.vetro .blocco-op{padding:20px 18px 8px}
 body.vetro :is(details.acc,.blocco-op,.panel) details.acc,body.vetro :is(details.acc,.blocco-op,.panel) details.acc:last-child{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding-inline:0;margin-top:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* i riquadri apribili dentro «L'operazione» sono caselle chiuse e arrotondate, come quelle delle società */
+body.vetro .blocco-op > div > details.acc,body.vetro .blocco-op > div > details.acc:last-child{border:1px solid rgba(255,255,255,.16);border-radius:18px;padding-inline:18px;margin-top:10px;background:rgba(255,255,255,.03)}
+body.vetro .blocco-op > div > details.acc[open]{padding-bottom:18px}
+body.vetro .blocco-op{padding-bottom:18px}
+body.vetro .party{padding:20px 20px 18px}
+body.vetro .party > .q,body.vetro .party > h3,body.vetro .party > h3 + p{text-align:center}
 body.vetro .voce-cartella,body.vetro .btn.doc{transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .3s}
 body.vetro .voce-cartella:hover,body.vetro .btn.doc:hover{transform:translateY(-2px);border-color:rgba(201,169,106,.6);background:var(--panel);color:var(--ink)}
 body.vetro .tile,body.vetro .tile.buono{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
@@ -718,8 +724,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=7e77ccda71cc"></script>
-<script src="archivio.js?v=7e77ccda71cc"></script>
+<script src="config.js?v=5baf4e6fe010"></script>
+<script src="archivio.js?v=5baf4e6fe010"></script>
 <script>
 (function(){
 'use strict';
@@ -2417,7 +2423,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '7e77ccda71cc';
+  var V = '5baf4e6fe010';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
