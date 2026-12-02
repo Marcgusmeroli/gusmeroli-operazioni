@@ -738,8 +738,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=0d7c0335bbcd"></script>
-<script src="archivio.js?v=0d7c0335bbcd"></script>
+<script src="config.js?v=6d324fba025a"></script>
+<script src="archivio.js?v=6d324fba025a"></script>
 <script>
 (function(){
 'use strict';
@@ -1365,7 +1365,7 @@ function vOggi(){
         h('span', { class:'n' }, (q > 0 ? 'netto del compenso di gestione · ' : '') + scost(p.delta))),
       h('div', { class:'hero-side' },
         big('Rendimento sul capitale', pct(p.costo ? utileProp / p.costo : 0), pct(p.costo ? utileProp / p.costo * 12 / mesi : 0) + ' su base annua · in ' + mesi + ' mesi'),
-        big('Capitale da impegnare', eur0(p.costo * qs), ps.map(function(x){ return x.nome.replace(/ S\.R\.L\.$/i, '') + ' ' + eur0(c.perSoc[x.id] || 0); }).join(' · ') + ' versati'),
+        big('Capitale da impegnare', eur0(p.costo * qs), ris() && ris().conti ? null : ps.map(function(x){ return x.nome.replace(/ S\.R\.L\.$/i, '') + ' ' + eur0(c.perSoc[x.id] || 0); }).join(' · ') + ' versati'),
         big('Rientro previsto', op.dataVenditaPrevista ? data(op.dataVenditaPrevista) : '–', 'capitale più utile: ' + eur0((p.costo + utileProp) * qs)))),
 
     pross ? h('div', { class:'prossimo' },
@@ -1837,7 +1837,7 @@ function vDocumenti(){
     String(p).split('/').forEach(function(pezzo){ pezzo = pezzo.trim(); if (!pezzo) return; n = n.figli[pezzo] || (n.figli[pezzo] = { nome:pezzo, figli:{}, docs:[] }); });
     return n;
   }
-  (Array.isArray(S.op.cartelle) && S.op.cartelle.length ? S.op.cartelle : CATEGORIE.filter(function(c){ return c !== 'Altro'; })).forEach(nodo);
+  (Array.isArray(S.op.cartelle) && S.op.cartelle.length ? S.op.cartelle : CATEGORIE.filter(function(c){ return c !== 'Altro'; })).filter(function(c){ return !cartellaNascosta(c); }).forEach(nodo);
   docs.forEach(function(d){ nodo(percorso(d)).docs.push(d); });
   function conta(n){ return n.docs.length + Object.keys(n.figli).reduce(function(t, k){ return t + conta(n.figli[k]); }, 0); }
   function ordina(a, b){ return a.localeCompare(b, 'it', { numeric:true, sensitivity:'base' }); }
@@ -1937,7 +1937,22 @@ function voceDiario(x){
 }
 /* ---------- Società: amministrazione, visibile solo agli amministratori ---------- */
 function soc(){ return !!(S.op && S.op.tipo === 'societa'); }
-function viste(){ return soc() ? [['cassa','Movimenti'],['documenti','Documenti']] : VIEWS; }
+/* Parti riservate agli amministratori: sull'operazione che ha op.nascosti, chi entra in sola lettura non vede i Conti né le cartelle elencate.
+   Qui si nasconde; l'archivio (regole in supabase/4-riservato-investitori.sql) quei dati non li consegna proprio. */
+var GREZZI = {};
+function ris(){ return (!S.canEdit && S.op && S.op.nascosti) || null; }
+function cartellaNascosta(nome){ var r = ris(); return !!(r && Array.isArray(r.cartelle) && r.cartelle.indexOf(String(nome || '').split('/')[0].trim()) >= 0); }
+function applicaRiservato(){
+  var r = ris();
+  if (GREZZI.doc) S.doc = r ? GREZZI.doc.filter(function(d){ return !cartellaNascosta(d.categoria); }) : GREZZI.doc;
+  if (GREZZI.mov) S.mov = r && r.conti ? [] : GREZZI.mov;
+  if (r && r.conti && S.view === 'cassa') S.view = 'oggi';
+}
+function viste(){
+  if (soc()) return [['cassa','Movimenti'],['documenti','Documenti']];
+  var r = ris();
+  return r && r.conti ? VIEWS.filter(function(v){ return v[0] !== 'cassa'; }) : VIEWS;
+}
 function categorie(){
   if (!soc() || !Array.isArray(S.op.cartelle)) return CATEGORIE;
   var out = [];
@@ -2367,6 +2382,7 @@ document.addEventListener('click', function(e){
 /* ---------- disegno ---------- */
 function vai(v){ v = ALIAS[v] || v; if (v === 'documenti' && S.view === 'documenti') S.percorsoDoc = ''; try { location.hash = v; } catch (e) {} S.view = v; render(); window.scrollTo(0, 0); }
 function render(){
+  applicaRiservato();
   var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
   if (soc() && S.view !== 'documenti') S.view = 'cassa';
   document.body.classList.add('vetro');
@@ -2424,7 +2440,7 @@ function avvia(){
     function ascolta(nome, chiave, ordina){
       db.collection(nome).onSnapshot(function(snap){
         arrivato(snap);
-        S[chiave] = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }).sort(ordina);
+        S[chiave] = GREZZI[chiave] = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }).sort(ordina);
         render();
       }, ko);
     }
@@ -2444,7 +2460,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '0d7c0335bbcd';
+  var V = '6d324fba025a';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
