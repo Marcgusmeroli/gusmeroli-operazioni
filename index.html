@@ -758,8 +758,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=1af0599a6671"></script>
-<script src="archivio.js?v=1af0599a6671"></script>
+<script src="config.js?v=3c3a42278317"></script>
+<script src="archivio.js?v=3c3a42278317"></script>
 <script>
 (function(){
 'use strict';
@@ -1964,7 +1964,7 @@ function pulsanteDoc(d){
 }
 /* nel testo degli aggiornamenti, quello che sta tra **due asterischi** esce in grassetto */
 function ricco(t){
-  return String(t || '').split(/\*\*(.+?)\*\*/g).map(function(p, i){ return i % 2 ? h('strong', { style:'color:#fff' }, p) : p; });
+  return String(t || '').split(/\*\*(.+?)\*\*/g).map(function(p, i){ return i % 2 ? h('strong', { style:'color:#C9A96A' }, p) : p; });
 }
 /* in «Oggi» si legge l'inizio: le prime righe fino alla riga vuota, al massimo due */
 function inizioTesto(t){
@@ -2530,7 +2530,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '1af0599a6671';
+  var V = '3c3a42278317';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
