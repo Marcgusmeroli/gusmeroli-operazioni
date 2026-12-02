@@ -747,8 +747,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=3926f28333b2"></script>
-<script src="archivio.js?v=3926f28333b2"></script>
+<script src="config.js?v=d2eb4ac46624"></script>
+<script src="archivio.js?v=d2eb4ac46624"></script>
 <script>
 (function(){
 'use strict';
@@ -1400,7 +1400,7 @@ function vOggi(){
       h('div', { class:'panel' },
         h('div', { class:'panel-head' }, h('h3', {}, 'Ultimi aggiornamenti'), h('button', { class:'link', type:'button', onclick:function(){ vai('diario'); } }, 'Tutti')),
         ultimi.length ? ultimi.map(function(u){
-          return h('div', { class:'mini' }, h('span', { class:'when' }, dataCorta(u.data)), h('span', { class:'what' }, h('strong', {}, u.titolo), u.testo ? h('span', { class:'small muted' }, ' · ' + String(u.testo).split('\n')[0]) : null));
+          return h('div', { class:'mini' }, h('span', { class:'when' }, dataCorta(u.data)), h('span', { class:'what' }, h('strong', {}, u.titolo), u.testo ? h('span', { class:'small muted', style:'display:block;white-space:pre-line' }, ricco(inizioTesto(u.testo))) : null));
         }) : h('p', { class:'muted' }, 'Il primo aggiornamento arriverà a breve.'))),
 
     acc('o-piano', 'L’operazione nel complesso · numeri e confronto col piano', [
@@ -1927,6 +1927,15 @@ function pulsanteDoc(d){
   if (f || url) return h('a', { class:'doc-chip', 'data-pdf':(f && f.tipo === 'application/pdf') || null, href: f ? blob(f.id) : url, target:'_blank', rel:'noopener' }, testo);
   return h('button', { class:'doc-chip', type:'button', onclick:function(){ vai('documenti'); } }, testo);
 }
+/* nel testo degli aggiornamenti, quello che sta tra **due asterischi** esce in grassetto */
+function ricco(t){
+  return String(t || '').split(/\*\*(.+?)\*\*/g).map(function(p, i){ return i % 2 ? h('strong', { style:'color:#fff' }, p) : p; });
+}
+/* in «Oggi» si legge l'inizio: le prime righe fino alla riga vuota, al massimo due */
+function inizioTesto(t){
+  var righe = String(t || '').split('\n\n')[0].split('\n');
+  return righe.slice(0, 2).join('\n');
+}
 function voceDiario(x){
   var richiamati = docRichiamati(x);
   var fase = S.fasi.filter(function(f){ return f.id === x.fase; })[0];
@@ -1934,7 +1943,7 @@ function voceDiario(x){
     h('div', { class:'date' }, data(x.data)),
     h('div', { class:'entry-body' },
       h('div', { class:'entry-head' }, h('h3', {}, x.titolo), fase ? pill('neutral', fase.titolo) : null, modifica(function(){ editDiario(x); })),
-      x.testo ? h('p', {}, x.testo) : null,
+      x.testo ? h('p', {}, ricco(x.testo)) : null,
       richiamati.length ? h('div', { class:'entry-docs' }, richiamati.map(pulsanteDoc)) : null,
       (x.foto || []).length ? h('div', { class:'photos' }, x.foto.map(function(id){
         var b = h('button', { type:'button', 'aria-label':'Ingrandisci la foto', onclick:function(){ lightbox(id); } });
@@ -2486,7 +2495,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '3926f28333b2';
+  var V = 'd2eb4ac46624';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
