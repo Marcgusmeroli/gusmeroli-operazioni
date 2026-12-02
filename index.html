@@ -148,6 +148,14 @@ button.pill{cursor:pointer}
 .schema .box.core .muted{color:var(--sand)}
 .schema .arrow{font-size:12px;color:var(--ink2);text-align:center;max-width:110px}
 .schema .col{display:flex;flex-direction:column;gap:10px}
+.schema .arrow{display:flex;align-items:center;justify-content:center;gap:6px;font-style:italic;max-width:170px}
+.schema .arrow .fr{width:14px;height:30px;flex:none;fill:none;stroke:#C9A96A;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg)}
+.schema .arrow.su .fr{transform:rotate(90deg)}
+.schema .arrow .molte{display:none}
+body.vetro main .schema .box.core{background:rgba(201,169,106,.12);border-color:rgba(201,169,106,.7);color:#F4EFE6}
+body.vetro main .schema .box.core strong{color:#fff}
+body.vetro main .schema .box.core .muted{color:#E6DDCB}
+body.vetro .schema .arrow{color:#E6DDCB;font-size:14px}
 .regole{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr)}
 .regole dt,.regole dd{padding:14px 0;border-top:1px solid var(--line)}
 .regole dt{font-weight:700;padding-right:20px}
@@ -338,7 +346,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   .fig:nth-child(n+3){border-top:1px solid var(--line)}
   .cols,.cols3{grid-template-columns:minmax(0,1fr)}
   .schema{grid-template-columns:minmax(0,1fr)}
-  .schema .arrow{max-width:none}
+  .schema{gap:6px}
+  .schema .col{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:10px}
+  .schema .arrow{max-width:none;flex-direction:column;gap:4px;font-size:15px}
+  .schema .arrow .fr{transform:none}
+  .schema .arrow.su .fr{transform:rotate(180deg)}
+  .schema .arrow .una{display:none}
+  .schema .arrow .molte{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:10px;width:100%;justify-items:center}
   .regole,.scheda{grid-template-columns:minmax(0,1fr)}
   .regole dd,.scheda dd{border-top:0;padding-top:0}
   .scheda dt{padding-bottom:2px}
@@ -724,8 +738,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=5baf4e6fe010"></script>
-<script src="archivio.js?v=5baf4e6fe010"></script>
+<script src="config.js?v=0d7c0335bbcd"></script>
+<script src="archivio.js?v=0d7c0335bbcd"></script>
 <script>
 (function(){
 'use strict';
@@ -1476,6 +1490,11 @@ function blocchiOperazione(){
 }
 
 /* ---------- Struttura ---------- */
+function freccia(cls){
+  var f = sv('svg', { class:'fr' + (cls ? ' ' + cls : ''), viewBox:'0 0 14 30', 'aria-hidden':'true' });
+  f.appendChild(sv('path', { d:'M7 1v27M2 22l5 6 5-6' }));
+  return f;
+}
 function vStruttura(){
   var op = S.op, ps = parti(), g = op.gestore;
   function carta(p, gest){
@@ -1496,10 +1515,12 @@ function vStruttura(){
     h('section', {},
       h('h2', {}, 'Come è costruita'),
       h('div', { class:'schema' },
-        h('div', { class:'col' }, ps.map(function(p){ return h('div', { class:'box' }, h('strong', {}, p.nome), h('span', { class:'small muted' }, 'proprietaria al ' + p.quota + '%')); })),
-        h('div', { class:'arrow' }, 'acquistano in comproprietà e finanziano'),
+        h('div', { class:'col', style:'--n:' + Math.min(ps.length || 1, 2) }, ps.map(function(p){ return h('div', { class:'box' }, h('strong', {}, p.nome), h('span', { class:'small muted' }, 'proprietaria al ' + p.quota + '%')); })),
+        h('div', { class:'arrow', style:'--n:' + Math.min(ps.length || 1, 2) },
+          h('div', { class:'molte' }, ps.slice(0, 2).map(function(){ return freccia(); })), freccia('una'),
+          h('span', {}, ps.length > 1 ? 'acquistano in comproprietà e finanziano' : 'acquista e finanzia'), freccia()),
         h('div', { class:'box core' }, h('strong', {}, 'Immobile · ' + op.nome), h('span', { class:'small muted' }, op.schemaImmobile || 'da valorizzare e rivendere')),
-        h('div', { class:'arrow' }, 'incarico di gestione integrale'),
+        h('div', { class:'arrow su' }, freccia(), h('span', {}, 'incarico di gestione integrale'), freccia()),
         h('div', { class:'box' }, h('strong', {}, g ? g.nome : 'Gestore'), h('span', { class:'small muted' }, 'coordina acquisto, lavori e vendita'))),
       op.schemaNota ? h('p', { class:'muted small prose' }, op.schemaNota) : null),
     (op.regole || []).length ? h('section', {},
@@ -2423,7 +2444,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '5baf4e6fe010';
+  var V = '0d7c0335bbcd';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
