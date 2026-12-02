@@ -766,8 +766,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=59e7a94755f6"></script>
-<script src="archivio.js?v=59e7a94755f6"></script>
+<script src="config.js?v=075586ee4de0"></script>
+<script src="archivio.js?v=075586ee4de0"></script>
 <script>
 (function(){
 'use strict';
@@ -1913,6 +1913,14 @@ function vDocumenti(){
   pezzi.every(function(k){ if (!qui.figli[k]) return false; qui = qui.figli[k]; validi.push(k); return true; });
   pezzi = validi; S.percorsoDoc = pezzi.join('/');
   var nomi = Object.keys(qui.figli).sort(ordina);
+  /* chi non vede alcune cartelle le trova rinumerate di seguito (01, 02, 03…), senza buchi; i nomi veri restano quelli dell'archivio */
+  var primeNomi = Object.keys(radice.figli).sort(ordina), buchi = !!(ris() && Array.isArray(ris().cartelle) && ris().cartelle.length);
+  function etichetta(k, primoLivello){
+    var m = /^(\d+)\s+(.*)$/.exec(k);
+    if (!buchi || !primoLivello || !m) return k;
+    var numerate = primeNomi.filter(function(x){ return /^\d+\s+/.test(x); });
+    return String(numerate.indexOf(k) + 1).padStart(m[1].length, '0') + ' ' + m[2];
+  }
   var righe = qui.docs.slice().sort(function(a, b){ return ordina(a.titolo || '', b.titolo || ''); });
   /* le immagini (render, foto, piante) si vedono subito, senza doverle aprire una a una */
   function pulito(t){ return String(t || '').replace(/_/g, ' ').trim(); }
@@ -1939,7 +1947,7 @@ function vDocumenti(){
       h('button', { type:'button', class:'link', onclick:function(){ apri(''); } }, 'Documenti'),
       pezzi.map(function(k, i){
         return [h('span', { class:'sep', 'aria-hidden':'true' }, '›'),
-          i === pezzi.length - 1 ? h('strong', {}, k) : h('button', { type:'button', class:'link', onclick:function(){ apri(pezzi.slice(0, i + 1).join('/')); } }, k)];
+          i === pezzi.length - 1 ? h('strong', {}, etichetta(k, i === 0)) : h('button', { type:'button', class:'link', onclick:function(){ apri(pezzi.slice(0, i + 1).join('/')); } }, etichetta(k, i === 0))];
       }))) : null;
   return [
     testa('Documenti', !pezzi.length && docs.length ? quanti(docs.length) + '. Le cartelle sono le stesse dell’archivio dell’operazione.' : '', btn('Aggiungi documento', function(){ editDoc(); })),
@@ -1947,7 +1955,7 @@ function vDocumenti(){
     nomi.length ? h('div', { class:'cartelle' }, nomi.map(function(k){
       var n = qui.figli[k], tot = conta(n);
       return h('button', { type:'button', class:'voce-cartella' + (tot ? '' : ' vuota'), onclick:function(){ apri(pezzi.concat(k).join('/')); } },
-        icona(), h('span', { class:'nome' }, k), h('span', { class:'small muted' }, quanti(tot)), h('span', { class:'freccia', 'aria-hidden':'true' }, '›'));
+        icona(), h('span', { class:'nome' }, etichetta(k, !pezzi.length)), h('span', { class:'small muted' }, quanti(tot)), h('span', { class:'freccia', 'aria-hidden':'true' }, '›'));
     })) : null,
     foto.length ? h('div', { class:'galleria' }, foto.map(tessera)) : null,
     righe.length ? h('div', { class:'rows' }, righe.map(rigaDoc)) : null,
@@ -2544,7 +2552,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '59e7a94755f6';
+  var V = '075586ee4de0';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
