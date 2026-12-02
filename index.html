@@ -766,8 +766,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=075586ee4de0"></script>
-<script src="archivio.js?v=075586ee4de0"></script>
+<script src="config.js?v=37950002f2eb"></script>
+<script src="archivio.js?v=37950002f2eb"></script>
 <script>
 (function(){
 'use strict';
@@ -1921,7 +1921,13 @@ function vDocumenti(){
     var numerate = primeNomi.filter(function(x){ return /^\d+\s+/.test(x); });
     return String(numerate.indexOf(k) + 1).padStart(m[1].length, '0') + ' ' + m[2];
   }
-  var righe = qui.docs.slice().sort(function(a, b){ return ordina(a.titolo || '', b.titolo || ''); });
+  /* di norma in ordine di nome; se i documenti hanno una posizione (campo «pos») vale quella */
+  var righe = qui.docs.slice().sort(function(a, b){
+    var pa = Number(a.pos), pb = Number(b.pos), ha = a.pos != null && !isNaN(pa), hb = b.pos != null && !isNaN(pb);
+    if (ha && hb && pa !== pb) return pa - pb;
+    if (ha !== hb) return ha ? -1 : 1;
+    return ordina(a.titolo || '', b.titolo || '');
+  });
   /* le immagini (render, foto, piante) si vedono subito, senza doverle aprire una a una */
   function pulito(t){ return String(t || '').replace(/_/g, ' ').trim(); }
   var foto = righe.filter(function(d){ return d.file && d.file.id && /^image\//.test(d.file.tipo || ''); });
@@ -2552,7 +2558,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '075586ee4de0';
+  var V = '37950002f2eb';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
