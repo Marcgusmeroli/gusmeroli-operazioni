@@ -316,6 +316,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #pd .pd-pag canvas{display:block;width:100%;height:100%}
 #pd .pd-link{position:absolute;display:block}
 #pd .pd-link:hover{background:rgba(201,169,106,.22)}
+.g-fase{cursor:pointer;border-radius:8px;padding:3px 8px;margin:0 -8px;transition:background .2s}
+.g-fase .g-label,.g-fase .g-bar{transition:color .2s,transform .2s,box-shadow .2s,background .2s}
+.g-fase:hover,.g-fase:focus-visible,.g-fase.sel{background:rgba(201,169,106,.14);outline:0}
+.g-fase:hover .g-label,.g-fase:focus-visible .g-label,.g-fase.sel .g-label{color:#C9A96A}
+.g-fase:hover .g-label .n,.g-fase.sel .g-label .n{color:#C9A96A}
+.g-fase:hover .g-bar,.g-fase:focus-visible .g-bar,.g-fase.sel .g-bar{background:#C9A96A!important;transform:scaleY(1.5);box-shadow:0 0 12px rgba(201,169,106,.8)}
+.g-quando{position:absolute;top:50%;transform:translateY(-50%);z-index:2;white-space:nowrap;padding:2px 9px;border-radius:99px;background:#C9A96A;color:#141414;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+.g-fase:hover .g-quando,.g-fase:focus-visible .g-quando,.g-fase.sel .g-quando{opacity:1}
 .passi{display:flex;gap:5px;padding:6px 0 2px}
 .passi button{flex:1;min-width:0;height:22px;padding:0;border:1px solid transparent;border-radius:7px;background:rgba(255,255,255,.14);cursor:pointer;transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,border-color .2s,background .2s}
 .passi button.fatto{background:#F4EFE6}
@@ -758,8 +766,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=3c3a42278317"></script>
-<script src="archivio.js?v=3c3a42278317"></script>
+<script src="config.js?v=59e7a94755f6"></script>
+<script src="archivio.js?v=59e7a94755f6"></script>
 <script>
 (function(){
 'use strict';
@@ -1667,13 +1675,23 @@ function gantt(){
     h('div', { class:'g-row g-head' }, h('span', {}), h('div', { class:'g-track' }, griglia(true))),
     fs.map(function(f){
       var i = S.fasi.indexOf(f) + 1, l = iv.pos(f.inizio), w = Math.max(0, iv.pos(f.fine) - l);
-      return h('div', { class:'g-row' }, h('span', { class:'g-label', title:f.titolo }, h('span', { class:'n' }, String(i).padStart(2, '0')), f.titolo),
+      var quando = f.inizio === f.fine ? data(f.inizio) : dataCorta(f.inizio) + ' → ' + data(f.fine), aDestra = l + w / 2 < 55;
+      return h('div', { class:'g-row g-fase' + (S.passo === f.id ? ' sel' : ''), role:'button', tabindex:'0', 'aria-label':f.titolo + ': ' + quando + '. Apri la fase',
+          onclick:function(){ apriFase(f); }, onkeydown:function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apriFase(f); } } },
+        h('span', { class:'g-label' }, h('span', { class:'n' }, String(i).padStart(2, '0')), f.titolo),
         h('div', { class:'g-track' }, griglia(false),
-          h('span', { class:'g-bar ' + (f.stato || ''), style:'left:' + l + '%;width:' + w + '%', title:f.titolo + ': ' + data(f.inizio) + ' → ' + data(f.fine) }),
+          h('span', { class:'g-bar ' + (f.stato || ''), style:'left:' + l + '%;width:' + w + '%' }),
+          h('span', { class:'g-quando', style: aDestra ? 'left:calc(' + (l + w) + '% + 10px)' : 'right:calc(' + (100 - l) + '% + 10px)' }, quando),
           mostraOggi ? h('span', { class:'g-today', style:'left:' + iv.pos(ora) + '%', title:'Oggi' }) : null));
     }),
     h('div', { class:'legend', style:'margin-top:8px' }, h('span', {}, h('i', { style:'background:var(--ink)' }), 'Completata'), h('span', {}, h('i', { style:'background:var(--gold-fill)' }), 'In corso'),
       h('span', {}, h('i', { style:'background:var(--sand)' }), 'Da fare'), mostraOggi ? h('span', {}, h('i', { style:'background:var(--crit);width:2px' }), 'Oggi') : null)));
+}
+/* apre una fase del piano: la segna, la spalanca più sotto e ci porta la pagina */
+function apriFase(f){
+  S.passo = f.id; S.aperti['fase-' + f.id] = true; render();
+  var el = document.getElementById('blocco-fase-' + f.id);
+  if (el) { el.scrollIntoView({ behavior:'smooth', block:'center' }); el.classList.add('lampo'); setTimeout(function(){ el.classList.remove('lampo'); }, 1600); }
 }
 function cicla(a){
   var ordine = ['da-fare','in-corso','fatto'], n = ordine[(ordine.indexOf(a.stato) + 1) % 3];
@@ -1703,11 +1721,7 @@ function vPiano(){
           var barra = h('div', { class:'passi', role:'group', 'aria-label':'Le fasi dell’operazione' }, S.fasi.map(function(f, i){
             return h('button', { type:'button', class:(f.stato || 'da-fare') + (scelta === f ? ' sel' : ''), 'aria-label':'Fase ' + (i + 1) + ': ' + f.titolo,
               onmouseenter:function(){ scrivi(f); }, onfocus:function(){ scrivi(f); },
-              onclick:function(){
-                S.passo = f.id; S.aperti['fase-' + f.id] = true; render();
-                var el = document.getElementById('blocco-fase-' + f.id);
-                if (el) { el.scrollIntoView({ behavior:'smooth', block:'center' }); el.classList.add('lampo'); setTimeout(function(){ el.classList.remove('lampo'); }, 1600); }
-              } });
+              onclick:function(){ apriFase(f); } });
           }));
           barra.addEventListener('mouseleave', function(){ scrivi(scelta); });
           scrivi(scelta);
@@ -2530,7 +2544,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '3c3a42278317';
+  var V = '59e7a94755f6';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
