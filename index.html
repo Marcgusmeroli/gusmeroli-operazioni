@@ -316,6 +316,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #pd .pd-pag canvas{display:block;width:100%;height:100%}
 #pd .pd-link{position:absolute;display:block}
 #pd .pd-link:hover{background:rgba(201,169,106,.22)}
+#anteprima{position:fixed;z-index:60;font-family:var(--serif)}
+#anteprima.su{top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#C9A96A;color:#141414;font-size:15px}
+#anteprima.giu{top:calc(12px + env(safe-area-inset-top));right:12px}
+#anteprima button{height:34px;padding:0 14px;border-radius:999px;font-family:var(--serif);font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+#anteprima.su button{border:1px solid #141414;background:#141414;color:#F4EFE6}
+#anteprima.giu button{border:1px solid rgba(255,255,255,.3);background:rgba(11,11,11,.7);color:#F4EFE6;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#anteprima.giu button:hover{background:#C9A96A;color:#141414;border-color:transparent}
+body:has(#anteprima.su){padding-top:50px}
 #lb{width:min(1500px,calc(100% - 16px));max-width:none;max-height:calc(100dvh - 16px);background:var(--band);color:var(--on-band);border:0;border-radius:16px;padding:0;overflow:hidden}
 #lb::backdrop{background:rgba(0,0,0,.82)}
 #lb img{display:block;max-width:100%;max-height:calc(100dvh - 96px);margin:auto}
@@ -738,8 +746,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=6d324fba025a"></script>
-<script src="archivio.js?v=6d324fba025a"></script>
+<script src="config.js?v=136e8d62ccf5"></script>
+<script src="archivio.js?v=136e8d62ccf5"></script>
 <script>
 (function(){
 'use strict';
@@ -1940,12 +1948,28 @@ function soc(){ return !!(S.op && S.op.tipo === 'societa'); }
 /* Parti riservate agli amministratori: sull'operazione che ha op.nascosti, chi entra in sola lettura non vede i Conti né le cartelle elencate.
    Qui si nasconde; l'archivio (regole in supabase/4-riservato-investitori.sql) quei dati non li consegna proprio. */
 var GREZZI = {};
+/* l'amministratore può guardare l'operazione come la vede un investitore, senza usare le credenziali di nessuno */
+function anteprima(){ try { return sessionStorage.getItem('gusmeroli-anteprima') === '1'; } catch (e) { return false; } }
+function setAnteprima(si){
+  try { if (si) sessionStorage.setItem('gusmeroli-anteprima', '1'); else sessionStorage.removeItem('gusmeroli-anteprima'); } catch (e) {}
+  S.canEdit = !!S.puoModificare && !si;
+  if (si && !soc()) S.view = 'oggi';
+  render(); window.scrollTo(0, 0);
+}
+function barraAnteprima(){
+  var b = $('#anteprima'), su = anteprima() && S.puoModificare, giu = S.puoModificare && !anteprima() && !soc() && S.op;
+  if (!b) { b = h('div', { id:'anteprima' }); document.body.appendChild(b); }
+  b.className = su ? 'su' : (giu ? 'giu' : ''); b.hidden = !su && !giu;
+  if (su) b.replaceChildren(h('span', {}, 'Stai vedendo come un investitore'), h('button', { type:'button', onclick:function(){ setAnteprima(false); } }, 'Torna alla mia vista'));
+  else if (giu) b.replaceChildren(h('button', { type:'button', onclick:function(){ setAnteprima(true); } }, 'Vedi come investitore'));
+}
 function ris(){ return (!S.canEdit && S.op && S.op.nascosti) || null; }
 function cartellaNascosta(nome){ var r = ris(); return !!(r && Array.isArray(r.cartelle) && r.cartelle.indexOf(String(nome || '').split('/')[0].trim()) >= 0); }
 function applicaRiservato(){
   var r = ris();
   if (GREZZI.doc) S.doc = r ? GREZZI.doc.filter(function(d){ return !cartellaNascosta(d.categoria); }) : GREZZI.doc;
   if (GREZZI.mov) S.mov = r && r.conti ? [] : GREZZI.mov;
+  if (GREZZI.rischi) S.rischi = anteprima() && S.puoModificare ? [] : GREZZI.rischi;   /* i rischi l'archivio non li consegna a chi è in sola lettura */
   if (r && r.conti && S.view === 'cassa') S.view = 'oggi';
 }
 function viste(){
@@ -2383,6 +2407,7 @@ document.addEventListener('click', function(e){
 function vai(v){ v = ALIAS[v] || v; if (v === 'documenti' && S.view === 'documenti') S.percorsoDoc = ''; try { location.hash = v; } catch (e) {} S.view = v; render(); window.scrollTo(0, 0); }
 function render(){
   applicaRiservato();
+  barraAnteprima();
   var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
   if (soc() && S.view !== 'documenti') S.view = 'cassa';
   document.body.classList.add('vetro');
@@ -2432,7 +2457,7 @@ function avvia(){
     S.db = db; S.assets = r[2];
     if (!db) { S.status = 'nodb'; render(); return; }
     S.status = 'ok';
-    (user ? user.canEdit() : Promise.resolve(false)).then(function(ok){ S.canEdit = !!ok; render(); });
+    (user ? user.canEdit() : Promise.resolve(false)).then(function(ok){ S.puoModificare = !!ok; S.canEdit = !!ok && !anteprima(); render(); });
     var timer = setTimeout(function(){ S.slow = true; render(); }, 10000);
     function arrivato(snap){ if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(timer); S.slow = false; } }
     function ko(){ clearTimeout(timer); S.status = 'error'; render(); }
@@ -2460,7 +2485,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '6d324fba025a';
+  var V = '136e8d62ccf5';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
