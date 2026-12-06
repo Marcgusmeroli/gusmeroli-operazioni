@@ -363,6 +363,25 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #benvenuto .bv-entra:active{transform:scale(.97)}
 @media (max-width:640px){#benvenuto{align-items:flex-end}#benvenuto .bv-dati{grid-template-columns:minmax(0,1fr);gap:8px}#benvenuto .bv-dato{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:12px 16px}#benvenuto .bv-dato .l{width:100%}#benvenuto .bv-entra{align-self:stretch;justify-content:space-between}}
 @media (prefers-reduced-motion:reduce){#benvenuto .bv-dentro > *{animation:none}}
+/* Telefono: i visori occupano tutto lo schermo, stanno sotto la tacca e hanno «Chiudi» grande e sempre raggiungibile; il titolo va su due righe invece di essere tagliato */
+@media (max-width:640px){
+  #pd,#fg,#lb{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
+  #lb[open]{display:flex;flex-direction:column}
+  #pd .pd-bar,#fg .fg-bar,#lb .lb-bar{flex-wrap:wrap;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+  #pd .pd-tit,#fg .fg-tit,#lb .lb-tit{flex:1 1 calc(100% - 124px);white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.25;align-self:center}
+  #lb .lb-tit small{display:block;margin:2px 0 0}
+  dialog #pd-close.pd-btn,dialog #fg-close.fg-btn,dialog #lb-close.pd-btn{order:1;flex:none;height:44px;padding:0 20px;font-size:16px;background:#C9A96A;color:#141414;border-color:transparent;font-weight:600}
+  dialog #fg-close.fg-btn{background:#fff;color:#107C41}
+  dialog #pd-meno.pd-btn,dialog #pd-piu.pd-btn,dialog #pd-dl.pd-btn,dialog #fg-dl.fg-btn,dialog #lb-dl.pd-btn{order:2;height:44px;font-size:16px;justify-content:center}
+  dialog #pd-meno.pd-btn,dialog #pd-piu.pd-btn{flex:0 0 64px;width:auto;font-size:24px}
+  dialog #pd-dl.pd-btn,dialog #fg-dl.fg-btn{flex:1 1 0}
+  dialog #lb-dl.pd-btn{flex:1 1 100%}
+  #pd .pd-corpo{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  #fg .fg-fogli{padding-bottom:env(safe-area-inset-bottom,0px)}
+  #lb .lb-scena{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 0 calc(12px + env(safe-area-inset-bottom,0px))}
+  #lb img{max-height:100%;max-width:100%}
+  #lb .lb-freccia{width:44px;height:44px}
+}
 #anteprima{position:fixed;z-index:60;font-family:var(--serif)}
 #anteprima.su{top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#C9A96A;color:#141414;font-size:15px}
 #anteprima.giu{bottom:calc(92px + env(safe-area-inset-bottom));right:12px}
@@ -794,8 +813,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=15717602cd9f"></script>
-<script src="archivio.js?v=15717602cd9f"></script>
+<script src="config.js?v=cf32ab0093b1"></script>
+<script src="archivio.js?v=cf32ab0093b1"></script>
 <script>
 (function(){
 'use strict';
@@ -2619,7 +2638,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '15717602cd9f';
+  var V = 'cf32ab0093b1';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
