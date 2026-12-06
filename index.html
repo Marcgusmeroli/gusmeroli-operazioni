@@ -382,6 +382,27 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   #lb img{max-height:100%;max-width:100%}
   #lb .lb-freccia{width:44px;height:44px}
 }
+.movs{display:flex;flex-direction:column}
+.mov{display:flex;flex-direction:column;gap:2px;padding:8px 12px;margin-top:5px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);transition:border-color .2s,background .2s}
+.mov:has(.graffetta){cursor:pointer}
+.mov:has(.graffetta):hover{border-color:rgba(201,169,106,.6);background:rgba(201,169,106,.08)}
+.mov-su{display:flex;align-items:baseline;gap:12px}
+.mov-giu{display:flex;align-items:center;gap:8px}
+.mov-t{flex:1;min-width:0;font-size:15px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.mov-imp{flex:none;font-family:var(--serif);font-size:17px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.mov-imp.pos{color:#8FD9A8}
+.mov-d{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:#C9C1B2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.mov-st{font-weight:600}
+.mov-st.warn{color:#E6B35C}.mov-st.ok{color:#8FD9A8}.mov-st.gold{color:#C9A96A}
+.mov-az{flex:none;display:flex;align-items:center;gap:6px}
+.mov-az .graffetta,.mov-mod{width:28px;height:28px}
+.mov-az .graffetta svg{width:14px;height:14px}
+.mov-mod{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;padding:0;background:transparent;border:1px solid rgba(255,255,255,.2);color:#D5CDBD;cursor:pointer;flex:none;transition:background .2s,color .2s,border-color .2s}
+.mov-mod svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mov-mod:hover{background:#C9A96A;color:#141414;border-color:transparent}
+.mov-mese{margin:14px 0 0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9A96A;font-weight:400}
+.mov-mese:first-of-type{margin-top:4px}
+@media (max-width:560px){.mov{padding:7px 10px}.mov-t{font-size:14.5px}.mov-imp{font-size:16px}.mov-d{font-size:12px}}
 #anteprima{position:fixed;z-index:60;font-family:var(--serif)}
 #anteprima.su{top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#C9A96A;color:#141414;font-size:15px}
 #anteprima.giu{bottom:calc(92px + env(safe-area-inset-bottom));right:12px}
@@ -813,8 +834,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=cf32ab0093b1"></script>
-<script src="archivio.js?v=cf32ab0093b1"></script>
+<script src="config.js?v=96afd623c5f3"></script>
+<script src="archivio.js?v=96afd623c5f3"></script>
 <script>
 (function(){
 'use strict';
@@ -1897,15 +1918,14 @@ function vCassa(){
       h('div', { class:'chips', role:'group', 'aria-label':'Filtra i movimenti' }, filtri.map(function(f){
         return h('button', { class:'chip', type:'button', 'aria-pressed': String(S.filtro === f[0]), onclick:function(){ S.filtro = f[0]; render(); } }, f[1]);
       })),
-      lista.length ? h('div', { class:'rows' }, lista.map(function(m){
+      lista.length ? h('div', { class:'movs' }, perMese(lista, function(m){
         var vers = m.tipo === 'versamento';
         var dett = vers ? [nomeParte(m.societa)] : [m.controparte, nomeVoce(m.voce), m.numero ? 'fatt. ' + m.numero : '', m.intestata ? 'intestata a ' + nomeParte(m.intestata) : '',
-          m.stato === 'pagato' ? (m.dataPagamento ? 'pagata il ' + data(m.dataPagamento) : '') : (m.scadenza ? 'scade il ' + data(m.scadenza) : '')];
-        return h('div', { class:'row' }, h('span', { class:'when' }, data(m.data)),
-          h('div', { class:'what' }, h('strong', {}, m.descrizione || (vers ? 'Versamento di capitale' : 'Spesa')), h('span', { class:'small muted' }, dett.filter(Boolean).join(' · '))),
-          h('div', { class:'side' }, allegato(m.allegato), vers ? pill('gold', 'Versamento') : m.stato === 'pagato' ? pill('ok', 'Pagata') : pill('warn', 'Da pagare'),
-            modifica(function(){ (vers ? editVersamento : editCosto)(m); })),
-          h('span', { class:'amount' }, (vers ? '+ ' : '') + eur(m.importo)));
+          m.stato === 'pagato' ? (m.dataPagamento ? 'pagata il ' + dataCorta(m.dataPagamento) : '') : (m.scadenza ? 'scade il ' + dataCorta(m.scadenza) : '')];
+        return rigaMov({ data:m.data, titolo:m.descrizione || (vers ? 'Versamento di capitale' : 'Spesa'), dettagli:dett,
+          importo:(vers ? '+ ' : '') + eur(m.importo), positivo:vers,
+          stato: vers ? ['gold', 'Versamento'] : m.stato === 'pagato' ? ['ok', 'Pagata'] : ['warn', 'Da pagare'],
+          allegato:m.allegato, modifica:function(){ (vers ? editVersamento : editCosto)(m); } });
       })) : vuoto(S.mov.length ? 'Nessun movimento con questo filtro.' : 'Nessun movimento registrato finora. Fatture, pagamenti e versamenti di capitale compariranno qui, ognuno con il suo allegato.',
         S.mov.length ? null : btn('Registra il primo movimento', function(){ editCosto(); })))
   ];
@@ -2071,6 +2091,7 @@ var GREZZI = {};
 /* l'amministratore può guardare l'operazione come la vede un investitore, senza usare le credenziali di nessuno */
 function anteprima(){ try { return sessionStorage.getItem('gusmeroli-anteprima') === '1'; } catch (e) { return false; } }
 function setAnteprima(si){
+  if (si) S.benvVisto = false;
   try { if (si) { sessionStorage.setItem('gusmeroli-anteprima', '1'); sessionStorage.removeItem('gusmeroli-benv'); } else sessionStorage.removeItem('gusmeroli-anteprima'); } catch (e) {}
   S.canEdit = !!S.puoModificare && !si;
   if (si && !soc()) S.view = 'oggi';
@@ -2080,7 +2101,8 @@ function setAnteprima(si){
 function benvenuto(){
   var gia = $('#benvenuto');
   if (S.canEdit || S.puoModificare === undefined || !S.op || soc() || !S.fasi.length) { if (gia && S.canEdit) gia.remove(); return; }
-  if (gia) return;
+  if (gia || S.benvVisto) return;
+  S.benvVisto = true;
   try { if (sessionStorage.getItem('gusmeroli-benv') === OP_ID) return; sessionStorage.setItem('gusmeroli-benv', OP_ID); } catch (e) {}
   var op = S.op, p = previsione(), q = quota(), ps = parti(), qs = ps.length ? (Number(ps[0].quota) || 50) / 100 : 1;
   var cur = faseAttuale(), n = cur ? S.fasi.indexOf(cur) + 1 : S.fasi.length, nome = window.GUSMEROLI_NOME || '';
@@ -2142,6 +2164,34 @@ function editMovSoc(m){
   ], onSalva: function(v){ return salva('movimenti', m && m.id, Object.assign({}, m, v, { tipo:'societa' })); },
      onElimina: m ? function(){ return elimina('movimenti', m, m.allegato ? [m.allegato.id] : []); } : null });
 }
+/* Riga compatta di un movimento, uguale per Società e operazioni:
+   sopra cosa è e quanto, sotto in piccolo data e dettagli tutti di seguito, a destra stato, allegato e modifica */
+function rigaMov(o){
+  var mat = null;
+  if (S.canEdit && o.modifica) {
+    var ic = sv('svg', { viewBox:'0 0 24 24', 'aria-hidden':'true' }); ic.appendChild(sv('path', { d:'M4 20h4L19 9l-4-4L4 16zM14 6l4 4' }));
+    mat = h('button', { type:'button', class:'mov-mod', title:'Modifica', 'aria-label':'Modifica', onclick:o.modifica }, ic);
+  }
+  return h('div', { class:'mov' },
+    h('div', { class:'mov-su' }, h('strong', { class:'mov-t' }, o.titolo), h('span', { class:'mov-imp' + (o.positivo ? ' pos' : '') }, o.importo)),
+    h('div', { class:'mov-giu' },
+      h('span', { class:'mov-d' }, o.stato ? [h('b', { class:'mov-st ' + o.stato[0] }, o.stato[1]), ' · '] : null, [dataCorta(o.data)].concat(o.dettagli || []).filter(Boolean).join(' · ')),
+      h('span', { class:'mov-az' }, allegato(o.allegato), mat)));
+}
+/* i movimenti raggruppati per mese, dal più recente */
+function perMese(lista, riga){
+  var out = [], ultimo = '';
+  lista.forEach(function(m){
+    var k = String(m.data || '').slice(0, 7);
+    if (k !== ultimo) {
+      ultimo = k;
+      var d = /^\d{4}-\d{2}$/.test(k) ? new Date(k + '-01T12:00:00') : null, t = d ? d.toLocaleDateString('it-IT', { month:'long', year:'numeric' }) : 'Senza data';
+      out.push(h('h4', { class:'mov-mese' }, t.charAt(0).toUpperCase() + t.slice(1)));
+    }
+    out.push(riga(m));
+  });
+  return out;
+}
 function vMovSoc(){
   var ent = 0, usc = 0, attesa = 0;
   S.mov.forEach(function(m){
@@ -2159,15 +2209,13 @@ function vMovSoc(){
       tile('Saldo', eur(ent - usc), 'entrate meno uscite'), tile('Da pagare', eur(attesa), 'uscite in sospeso')),
     h('div', { class:'panel' },
       h('div', { class:'panel-head' }, h('h3', {}, 'Movimenti')),
-      S.mov.length ? S.mov.map(function(m){
+      S.mov.length ? h('div', { class:'movs' }, perMese(S.mov, function(m){
         var entra = m.verso === 'entrata';
-        return h('div', { class:'mini' }, h('span', { class:'when' }, dataCorta(m.data)),
-          h('span', { class:'what' }, h('strong', {}, m.descrizione || '–'),
-            h('span', { class:'small muted' }, [m.categoria, m.controparte, m.numero ? 'n. ' + m.numero : '', m.operazione].filter(Boolean).map(function(x){ return ' · ' + x; }).join(''))),
-          h('span', { class:'num ' + (entra ? 'pos' : '') }, (entra ? '+ ' : '− ') + eur(m.importo)),
-          m.stato === 'da-pagare' ? pill('warn', entra ? 'Da incassare' : 'Da pagare') : null,
-          allegato(m.allegato), modifica(function(){ editMovSoc(m); }));
-      }) : h('p', { class:'muted' }, 'Nessun movimento registrato. Parti dal primo: una fattura, un bonifico, un incasso.'))
+        return rigaMov({ data:m.data, titolo:m.descrizione || '–', dettagli:[m.controparte, m.categoria, m.numero ? 'n. ' + m.numero : '', m.operazione],
+          importo:(entra ? '+ ' : '− ') + eur(m.importo), positivo:entra,
+          stato: m.stato === 'da-pagare' ? ['warn', entra ? 'Da incassare' : 'Da pagare'] : null,
+          allegato:m.allegato, modifica:function(){ editMovSoc(m); } });
+      })) : h('p', { class:'muted' }, 'Nessun movimento registrato. Parti dal primo: una fattura, un bonifico, un incasso.'))
   ];
 }
 
@@ -2539,7 +2587,7 @@ $('#fg').addEventListener('click', function(e){ if (e.target === e.currentTarget
 /* la riga di un documento si apre toccandola in qualsiasi punto, non solo sull'icona */
 document.addEventListener('click', function(e){
   if (!e.target || !e.target.closest || e.target.closest('a,button,input,select,textarea,label,dialog')) return;
-  var r = e.target.closest('.row'), b = r ? r.querySelector('.graffetta, .side a[href]') : null;
+  var r = e.target.closest('.row,.mov'), b = r ? r.querySelector('.graffetta, .side a[href]') : null;
   if (b) b.click();
 });
 document.addEventListener('click', function(e){
@@ -2549,7 +2597,7 @@ document.addEventListener('click', function(e){
   var pdf = !foglio && a.href.indexOf('/storage/v1/') >= 0 && (a.hasAttribute('data-pdf') || /\.pdf$/i.test(via));
   if (!foglio && !pdf) return;
   e.preventDefault();
-  var t = a.querySelector('.t'), r = a.closest('.row,.entry,article,tr,li');
+  var t = a.querySelector('.t'), r = a.closest('.row,.mov,.entry,article,tr,li');
   if (!t && !a.textContent.trim() && r) t = r.querySelector('h3,h4,strong,.t,td');
   (pdf ? apriPdf : apriFoglio)(a.href, ((t ? t.textContent : a.textContent) || '').trim());
 });
@@ -2638,7 +2686,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'cf32ab0093b1';
+  var V = '96afd623c5f3';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
