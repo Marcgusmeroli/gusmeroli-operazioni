@@ -924,8 +924,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=aadb45ca031b"></script>
-<script src="archivio.js?v=aadb45ca031b"></script>
+<script src="config.js?v=f8e67b34aaab"></script>
+<script src="archivio.js?v=f8e67b34aaab"></script>
 <script>
 (function(){
 'use strict';
@@ -1206,6 +1206,7 @@ function editOp(){
     { k:'descrizione', label:'Descrizione', tipo:'textarea' },
     { k:'rivendita', label:'Ricavi obiettivo (€)', tipo:'number', step:'1', obbl:true, meta:true },
     { k:'quotaGestione', label:'Compenso di gestione (%)', tipo:'number', step:'0.1', def:30, meta:true },
+    { k:'tassaPlusvalenza', label:'Tassa sulla plusvalenza (€)', tipo:'number', step:'0.01', aiuto:'L’importo del business plan. Lascia vuoto se l’operazione non la paga.' },
     { k:'durataMesi', label:'Durata prevista (mesi)', tipo:'number', step:'1', def:6, meta:true },
     { k:'aggiornato', label:'Dati aggiornati al', tipo:'date', def:oggi(), meta:true }
   ], onSalva: function(v){
@@ -1439,8 +1440,10 @@ function previsione(){
     ric += chiuso && u.prezzoVendita ? Number(u.prezzoVendita) : Number(u.prezzo) || 0;
     if (u.stato === 'venduta') vendute++;
   });
-  var piano = ricPiano - tot, atteso = ric - costo;
-  return { c:c, tot:tot, costo:costo, ric:ric, atteso:atteso, piano:piano, delta:atteso - piano, vendute:vendute, unita:un.length };
+  /* la tassa sulla plusvalenza, quando l'operazione la paga, è l'importo scritto nel business plan: si toglie dall'utile */
+  var tassa = Number(S.op.tassaPlusvalenza) || 0;
+  var piano = ricPiano - tot - tassa, atteso = ric - costo - tassa;
+  return { c:c, tot:tot, costo:costo, ric:ric, atteso:atteso, piano:piano, delta:atteso - piano, vendute:vendute, unita:un.length, tassa:tassa };
 }
 function scost(d, inverso){
   if (Math.abs(d) < 1) return 'in linea con il piano';
@@ -1550,8 +1553,8 @@ function vOggi(){
     h('div', { class:'hero', role:'group', 'aria-label':'I numeri della quota' },
       h('div', { class:'hero-main' },
         h('span', { class:'l' }, 'Utile atteso'),
-        h('span', { class:'v' }, eur0(utileProp * qs)),
-        h('span', { class:'n' }, (q > 0 ? 'netto del compenso di gestione · ' : '') + scost(p.delta))),
+        h('span', { class:'v' }, eur(Math.round(utileProp * qs * 100) / 100)),
+        h('span', { class:'n' }, (q > 0 ? 'netto del compenso di gestione · ' : '') + (p.tassa ? 'al netto della tassa sulla plusvalenza di ' + eur(p.tassa) + ' · ' : '') + scost(p.delta))),
       h('div', { class:'hero-side' },
         big('Rendimento sul capitale', pct(p.costo ? utileProp / p.costo : 0), pct(p.costo ? utileProp / p.costo * 12 / mesi : 0) + ' su base annua · in ' + mesi + ' mesi'),
         big('Capitale da impegnare', eur0(p.costo * qs), ris() && ris().conti ? null : ps.map(function(x){ return x.nome.replace(/ S\.R\.L\.$/i, '') + ' ' + eur0(c.perSoc[x.id] || 0); }).join(' · ') + ' versati'),
@@ -1673,7 +1676,8 @@ function blocchiOperazione(){
   return h('section', { class:'blocco-op' },
     h('h2', {}, 'L’operazione'),
     op.descrizione ? h('p', { class:'lede' }, op.descrizione) : null,
-    h('div', {},
+    /* le operazioni fatte da privato, senza contratto di gestione, non hanno queste due sezioni */
+    op.senzaIncarico ? null : h('div', {},
       acc('s-strut', 'Struttura e regole dell’incarico', vStruttura().slice(1)),
       acc('s-imm', 'Immobile e condizioni di acquisto', vImmobile().slice(1))));
 }
@@ -3083,7 +3087,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'aadb45ca031b';
+  var V = 'f8e67b34aaab';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
