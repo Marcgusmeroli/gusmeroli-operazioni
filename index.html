@@ -392,8 +392,17 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sim-num .v.pos{color:#8FD9A8}
 .sim-num .n{font-size:12px;color:#C9C1B2}
 .sim-graf{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:16px}
-.sim-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
-.sim-bar{width:100%;border-radius:4px 4px 0 0;background:rgba(244,239,230,.55);transition:height .3s}
+.sim-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:6px;transition:background .2s}
+.sim-col:hover,.sim-col:focus-visible,.sim-col.sel{background:rgba(201,169,106,.14);outline:0}
+.sim-col:hover .sim-bar,.sim-col:focus-visible .sim-bar,.sim-col.sel .sim-bar{background:#C9A96A;box-shadow:0 0 14px rgba(201,169,106,.75);transform:scaleX(1.12)}
+.sim-col:hover .sim-v,.sim-col.sel .sim-v,.sim-col:hover .sim-m,.sim-col.sel .sim-m{color:#C9A96A;font-weight:600}
+.sim-mesi{display:flex;flex-direction:column;gap:8px}
+.sim-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid rgba(201,169,106,.35);background:rgba(201,169,106,.08);font-size:13.5px}
+.sim-info strong{font-family:var(--serif);font-size:17px;color:#C9A96A;font-weight:400}
+.sim-info .pos{color:#8FD9A8}.sim-info .neg{color:#F0A8A0}
+.prosp-r:not(.prosp-h):not(.prosp-t){transition:background .2s,box-shadow .2s;cursor:default}
+.prosp-r:not(.prosp-h):not(.prosp-t):hover{background:rgba(201,169,106,.16);box-shadow:inset 3px 0 0 #C9A96A}
+.sim-bar{width:100%;border-radius:4px 4px 0 0;background:rgba(244,239,230,.55);transition:height .3s,background .2s,box-shadow .2s,transform .2s}
 .sim-col.picco .sim-bar{background:#C9A96A;box-shadow:0 0 12px rgba(201,169,106,.6)}
 .sim-v{font-size:9px;color:#C9C1B2;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sim-col.picco .sim-v{color:#C9A96A;font-weight:600}
@@ -871,8 +880,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=fef72a04322c"></script>
-<script src="archivio.js?v=fef72a04322c"></script>
+<script src="config.js?v=670af3cd1f4e"></script>
+<script src="archivio.js?v=670af3cd1f4e"></script>
 <script>
 (function(){
 'use strict';
@@ -2374,11 +2383,28 @@ function simulatore(){
         h('div', {}, h('span', { class:'l' }, 'Utile nell’anno'), h('span', { class:'v' }, eur0(r.chiuse * r.utile)), h('span', { class:'n' }, r.chiuse + ' operazioni incassate entro dicembre · ' + eur0(r.utile) + ' l’una')),
         h('div', {}, h('span', { class:'l' }, 'ROI di un’operazione'), h('span', { class:'v' }, r.K ? pct(r.utile / r.K) : '–'), h('span', { class:'n' }, eur0(r.utile) + ' di utile su ' + eur0(r.K))),
         h('div', {}, h('span', { class:'l' }, 'Rendimento sul capitale'), h('span', { class:'v' }, r.picco ? pct(r.chiuse * r.utile / r.picco) : '–'), h('span', { class:'n' }, 'utile dell’anno diviso il capitale massimo'))),
-      h('div', { class:'sim-graf', role:'img', 'aria-label':'Capitale fuori mese per mese' }, r.serie.slice(0, fino).map(function(c, m){
-        var fuori = Math.max(0, -c);
-        return h('div', { class:'sim-col' + (m === r.quando ? ' picco' : ''), title:mese(m) + ': ' + eur0(fuori) + ' fuori · ' + r.aperte[m] + ' operazioni aperte' },
-          h('span', { class:'sim-v' }, fuori ? Math.round(fuori / 1000) : ''), h('span', { class:'sim-bar', style:'height:' + Math.max(2, Math.round(fuori / max * 100)) + '%' }), h('span', { class:'sim-m' }, MESI_P[m % 12].charAt(0)));
-      })),
+      (function(){
+        /* ogni barra è un mese: passandoci sopra (o toccandola) si accende e sotto si legge quanto è fuori, quante operazioni sono aperte e cosa entra o esce */
+        var MESI_L = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+        var info = h('div', { class:'sim-info', 'aria-live':'polite' }), scelto = S.simMese != null && S.simMese < fino ? S.simMese : r.quando;
+        function scrivi(m){
+          var fuori = Math.max(0, -r.serie[m]), mov = r.serie[m] - (m ? r.serie[m - 1] : 0);
+          info.replaceChildren(h('strong', {}, MESI_L[m % 12] + (m >= 12 ? ' ' + (ANNO_P + 1) : '') + (m === r.quando ? ' · picco' : '')),
+            h('span', {}, eur0(fuori) + ' fuori'), h('span', {}, r.aperte[m] + (r.aperte[m] === 1 ? ' operazione aperta' : ' operazioni aperte')),
+            h('span', { class: mov > 0 ? 'pos' : mov < 0 ? 'neg' : '' }, mov > 0 ? 'nel mese rientrano ' + eur0(mov) : mov < 0 ? 'nel mese escono ' + eur0(-mov) : 'nessun movimento'));
+        }
+        var graf = h('div', { class:'sim-graf', role:'group', 'aria-label':'Capitale fuori mese per mese' }, r.serie.slice(0, fino).map(function(c, m){
+          var fuori = Math.max(0, -c);
+          var col = h('button', { type:'button', class:'sim-col' + (m === r.quando ? ' picco' : '') + (m === scelto ? ' sel' : ''), 'aria-label':MESI_L[m % 12] + ': ' + eur0(fuori) + ' fuori',
+            onmouseenter:function(){ scrivi(m); }, onfocus:function(){ scrivi(m); },
+            onclick:function(){ S.simMese = m; scelto = m; Array.prototype.forEach.call(graf.children, function(x, k){ x.classList.toggle('sel', k === m); }); scrivi(m); } },
+            h('span', { class:'sim-v' }, fuori ? Math.round(fuori / 1000) : ''), h('span', { class:'sim-bar', style:'height:' + Math.max(2, Math.round(fuori / max * 100)) + '%' }), h('span', { class:'sim-m' }, MESI_P[m % 12].charAt(0)));
+          return col;
+        }));
+        graf.addEventListener('mouseleave', function(){ scrivi(scelto); });
+        scrivi(scelto);
+        return h('div', { class:'sim-mesi' }, graf, info);
+      })(),
       h('p', { class:'small muted' }, 'Le barre sono le migliaia di euro fuori in ogni mese, da gennaio. Una singola operazione dura ' + r.durata + ' mesi e impegna ' + eur0(r.K) + '.'));
   }
   function campo(k, label, attr){
@@ -2934,7 +2960,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'fef72a04322c';
+  var V = '670af3cd1f4e';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
