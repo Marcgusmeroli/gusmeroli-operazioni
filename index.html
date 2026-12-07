@@ -403,6 +403,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sim-g legend{padding:0 6px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#C9A96A}
 .sim-c{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px}
 .sim-c > span{flex:1;min-width:0}
+.sim-c small{display:block;font-size:11px;color:#C9C1B2}
+.sim-taglia input{border-color:rgba(201,169,106,.7)}
 .sim-c input,.sim-c select{flex:none;width:118px;height:36px;padding:0 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(11,11,11,.5);color:#F4EFE6;font:inherit;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
 .sim-c select{width:168px;text-align:left}
 .sim-c input:focus,.sim-c select:focus{outline:0;border-color:#C9A96A}
@@ -869,8 +871,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=00d6fd9d4aa7"></script>
-<script src="archivio.js?v=00d6fd9d4aa7"></script>
+<script src="config.js?v=fef72a04322c"></script>
+<script src="archivio.js?v=fef72a04322c"></script>
 <script>
 (function(){
 'use strict';
@@ -2328,10 +2330,15 @@ function importaOperazioni(){
 /* ---------- Simulatore del capitale ----------
    Domanda: per fare N operazioni l'anno, quanti soldi devo avere al massimo fuori nello stesso momento?
    Ogni operazione è una fila di uscite e incassi nel tempo; le sommo mese per mese e guardo il punto più basso della cassa. */
-var SIM_DEF = { n:12, prezzo:400000, costi:55000, lavori:45000, ricavo:650000, caparra:10, mAcq:2, mLav:2, mVen:2, ritardo:0, capComp:10, mComp:2, giorni:60, reinvesto:'si' };
+/* Valori di partenza: il business plan di via Friuli 8 (522.900 € di capitale, 680.000 € di rivendita, ROI 30%).
+   Costi d'acquisto = imposta di registro 36.100 + agenzia 20.000 + notaio 2.300 + geometra 2.300.
+   Lavori = ristrutturazione 50.400 + arredo 8.000 + interior 800 + utenze 1.000 + condominio 2.000.
+   Tempi: proposta a fine novembre, rogito a metà febbraio, due mesi di cantiere, vendita a fine giugno. */
+var SIM_DEF = { n:12, prezzo:400000, costi:60700, lavori:62200, ricavo:680000, caparra:10, mAcq:3, mLav:2, mVen:2, ritardo:0, capComp:10, mComp:2, giorni:0, reinvesto:'si' };
+var SIM_CHIAVE = 'gusmeroli-sim-friuli';
 function simLeggi(){
   if (S.sim) return S.sim;
-  var v = {}; try { v = JSON.parse(localStorage.getItem('gusmeroli-sim') || '{}') || {}; } catch (e) {}
+  var v = {}; try { v = JSON.parse(localStorage.getItem(SIM_CHIAVE) || '{}') || {}; } catch (e) {}
   S.sim = Object.assign({}, SIM_DEF, v); return S.sim;
 }
 function simCalcola(o){
@@ -2365,6 +2372,7 @@ function simulatore(){
         h('div', {}, h('span', { class:'l' }, 'Senza nessuna leva'), h('span', { class:'v' }, eur0(r.semplice)), h('span', { class:'n' }, 'tutto il capitale fuori dal primo giorno')),
         h('div', {}, h('span', { class:'l' }, 'Risparmio'), h('span', { class:'v pos' }, eur0(Math.max(0, r.semplice - r.picco))), h('span', { class:'n' }, r.semplice ? Math.round(Math.max(0, r.semplice - r.picco) / r.semplice * 100) + '% in meno' : '')),
         h('div', {}, h('span', { class:'l' }, 'Utile nell’anno'), h('span', { class:'v' }, eur0(r.chiuse * r.utile)), h('span', { class:'n' }, r.chiuse + ' operazioni incassate entro dicembre · ' + eur0(r.utile) + ' l’una')),
+        h('div', {}, h('span', { class:'l' }, 'ROI di un’operazione'), h('span', { class:'v' }, r.K ? pct(r.utile / r.K) : '–'), h('span', { class:'n' }, eur0(r.utile) + ' di utile su ' + eur0(r.K))),
         h('div', {}, h('span', { class:'l' }, 'Rendimento sul capitale'), h('span', { class:'v' }, r.picco ? pct(r.chiuse * r.utile / r.picco) : '–'), h('span', { class:'n' }, 'utile dell’anno diviso il capitale massimo'))),
       h('div', { class:'sim-graf', role:'img', 'aria-label':'Capitale fuori mese per mese' }, r.serie.slice(0, fino).map(function(c, m){
         var fuori = Math.max(0, -c);
@@ -2375,23 +2383,33 @@ function simulatore(){
   }
   function campo(k, label, attr){
     var inp = h('input', Object.assign({ type:'number', inputmode:'decimal', value:o[k] }, attr || {}));
-    inp.addEventListener('input', function(){ var v = Number(inp.value); if (isNaN(v) || inp.value === '') return; o[k] = v; try { localStorage.setItem('gusmeroli-sim', JSON.stringify(o)); } catch (e) {} disegna(); });
+    inp.addEventListener('input', function(){ var v = Number(inp.value); if (isNaN(v) || inp.value === '') return; o[k] = v; try { localStorage.setItem(SIM_CHIAVE, JSON.stringify(o)); } catch (e) {} disegna(); });
     return h('label', { class:'sim-c' }, h('span', {}, label), inp);
   }
   function scelta(k, label, opz){
     var sel = h('select', {}, opz.map(function(x){ return h('option', { value:String(x[0]) }, x[1]); })); sel.value = String(o[k]);
-    sel.addEventListener('change', function(){ o[k] = isNaN(Number(sel.value)) ? sel.value : Number(sel.value); try { localStorage.setItem('gusmeroli-sim', JSON.stringify(o)); } catch (e) {} disegna(); });
+    sel.addEventListener('change', function(){ o[k] = isNaN(Number(sel.value)) ? sel.value : Number(sel.value); try { localStorage.setItem(SIM_CHIAVE, JSON.stringify(o)); } catch (e) {} disegna(); });
     return h('label', { class:'sim-c' }, h('span', {}, label), sel);
   }
   function gruppo(t, figli){ return h('fieldset', { class:'sim-g' }, h('legend', {}, t), figli); }
+  /* taglia dell'operazione: cambiandola, prezzo, costi, lavori e rivendita si muovono tutti in proporzione (il ROI resta uguale) */
+  function taglia(){
+    var inp = h('input', { type:'number', inputmode:'decimal', min:10000, step:10000, value:Math.round(o.prezzo + o.costi + o.lavori) });
+    inp.addEventListener('change', function(){
+      var nuovo = Number(inp.value), ora = o.prezzo + o.costi + o.lavori; if (!nuovo || nuovo <= 0 || !ora) return;
+      var f = nuovo / ora; ['prezzo', 'costi', 'lavori', 'ricavo'].forEach(function(k){ o[k] = Math.round(o[k] * f); });
+      try { localStorage.setItem(SIM_CHIAVE, JSON.stringify(o)); } catch (e) {} render();
+    });
+    return h('label', { class:'sim-c sim-taglia' }, h('span', {}, 'Capitale per operazione (€)', h('small', {}, 'cambialo e tutto il resto va in proporzione')), inp);
+  }
   disegna();
   return h('div', { class:'panel sim' },
     h('div', { class:'panel-head' }, h('h3', {}, 'Simulatore: quanto capitale serve'),
-      h('button', { class:'link', type:'button', onclick:function(){ S.sim = Object.assign({}, SIM_DEF); try { localStorage.removeItem('gusmeroli-sim'); } catch (e) {} render(); } }, 'Rimetti i valori di partenza')),
-    h('p', { class:'small muted' }, 'Cambia i numeri e guarda come si muove il capitale. È una prova: non modifica il prospetto qui sotto.'),
+      h('button', { class:'link', type:'button', onclick:function(){ S.sim = Object.assign({}, SIM_DEF); try { localStorage.removeItem(SIM_CHIAVE); } catch (e) {} render(); } }, 'Rimetti i valori di partenza')),
+    h('p', { class:'small muted' }, 'Parte dai numeri del business plan di via Friuli 8. Cambia i numeri e guarda come si muove il capitale. È una prova: non modifica il prospetto qui sotto.'),
     esito,
     h('div', { class:'sim-form' },
-      gruppo('Quante e quanto', [campo('n', 'Operazioni all’anno', { min:1, max:36, step:1 }), campo('prezzo', 'Prezzo d’acquisto (€)', { min:0, step:10000 }), campo('costi', 'Agenzia, imposte, notaio (€)', { min:0, step:1000 }),
+      gruppo('Quante e quanto', [campo('n', 'Operazioni all’anno', { min:1, max:36, step:1 }), taglia(), campo('prezzo', 'Prezzo d’acquisto (€)', { min:0, step:10000 }), campo('costi', 'Agenzia, imposte, notaio (€)', { min:0, step:1000 }),
         campo('lavori', 'Lavori e arredo (€)', { min:0, step:1000 }), campo('ricavo', 'Rivendita (€)', { min:0, step:10000 })]),
       gruppo('Tempi', [campo('mAcq', 'Mesi da proposta a rogito d’acquisto', { min:0, max:12, step:1 }), campo('mLav', 'Mesi di lavori', { min:0, max:12, step:1 }),
         campo('mVen', 'Mesi da fine lavori a rogito di vendita', { min:0, max:12, step:1 }), campo('ritardo', 'Ritardo imprevisto (mesi)', { min:0, max:12, step:1 })]),
@@ -2916,7 +2934,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '00d6fd9d4aa7';
+  var V = 'fef72a04322c';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
