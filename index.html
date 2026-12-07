@@ -401,7 +401,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sim-sc{display:flex;flex-direction:column;gap:6px}
 .sim-sc .l{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#C9A96A}
 .sim-chips{display:flex;gap:6px;flex-wrap:wrap}
-.sim-sc:last-child .sim-chips button{min-width:56px}
+.sim-sc:not(:first-child) .sim-chips button{min-width:56px}
 .sim-chips button{flex:1 1 0;min-width:112px;height:44px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);color:#F4EFE6;font-family:var(--serif);font-size:16px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,transform .2s}
 .sim-chips button:hover{border-color:#C9A96A;transform:translateY(-2px)}
 .sim-chips button[aria-pressed="true"]{background:#C9A96A;color:#141414;border-color:transparent;font-weight:600}
@@ -924,8 +924,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=46247031a71e"></script>
-<script src="archivio.js?v=46247031a71e"></script>
+<script src="config.js?v=aadb45ca031b"></script>
+<script src="archivio.js?v=aadb45ca031b"></script>
 <script>
 (function(){
 'use strict';
@@ -2386,13 +2386,16 @@ function importaOperazioni(){
 /* Valori di partenza: il business plan di via Friuli 8. Come nel foglio Excel, si inseriscono solo i dati di base
    (metri, prezzo, percentuali, costo dei lavori al metro) e tutto il resto è calcolato:
    imposta di registro = prezzo × 9% + 100 €; agenzia = prezzo × 4% + IVA; ristrutturazione = m² netti × €/m²; rivendita = m² × €/m². */
-var SIM_DEF = { taglia:500000, n:12, mq:88, prezzo:400000, vendMq:7727, regPct:9, regFisso:100, agPct:4, agIva:22, notaio:2300, tecnico:2300,
+var SIM_DEF = { taglia:500000, n:12, roi:30, durata:6, tasse:27.9, mq:88, prezzo:400000, regPct:9, regFisso:100, agPct:4, agIva:22, notaio:2300, tecnico:2300,
   mqLav:63, lavMq:800, arredo:8000, altri:3800, quota:30,
-  caparra:10, mAcq:3, mLav:2, mVen:2, ritardo:0, capComp:10, mComp:2, giorni:0, reinvesto:'si' };
-var SIM_CHIAVE = 'gusmeroli-sim-piano';
+  caparra:10, ritardo:0, capComp:10, mComp:2, giorni:0, reinvesto:'si' };
+var SIM_CHIAVE = 'gusmeroli-sim-guadagno';
+/* come si dividono i mesi di una operazione: [dalla proposta al rogito, cantiere, vendita] */
+var SIM_FASI = { 5:[2,2,1], 6:[2,2,2], 7:[3,2,2], 8:[3,2,3] };
 /* porta l'operazione-tipo alla taglia scelta tenendo tutte le proporzioni del business plan (stesso prezzo al metro, stesso ROI) */
 function simScala(o){
-  var base = simConto(o).K, f = base > 0 && o.taglia > 0 ? o.taglia / base : 1, x = Object.assign({}, o);
+  var base = simConto(o).K, f = base > 0 && o.taglia > 0 ? o.taglia / base : 1, x = Object.assign({}, o), fasi = SIM_FASI[o.durata] || SIM_FASI[6];
+  x.mAcq = fasi[0]; x.mLav = fasi[1]; x.mVen = fasi[2];
   ['mq', 'prezzo', 'regFisso', 'notaio', 'tecnico', 'mqLav', 'arredo', 'altri'].forEach(function(k){ x[k] = o[k] * f; });
   return x;
 }
@@ -2404,8 +2407,9 @@ function simLeggi(){
 /* il conto economico di una operazione, riga per riga, con la formula scritta accanto */
 function simConto(o){
   var registro = o.prezzo * o.regPct / 100 + o.regFisso, agenzia = o.prezzo * o.agPct / 100 * (1 + o.agIva / 100);
-  var ristr = o.mqLav * o.lavMq, ricavo = o.mq * o.vendMq;
-  var acquisto = registro + agenzia + o.notaio + o.tecnico, lavori = ristr + o.arredo + o.altri, K = o.prezzo + acquisto + lavori, utile = ricavo - K;
+  var ristr = o.mqLav * o.lavMq;
+  var acquisto = registro + agenzia + o.notaio + o.tecnico, lavori = ristr + o.arredo + o.altri, K = o.prezzo + acquisto + lavori;
+  var ricavo = K * (1 + o.roi / 100), utile = ricavo - K;   /* la rivendita è quella che dà il ROI scelto, a parità di costi */
   var gest = Math.max(0, utile) * o.quota / 100;
   return { registro:registro, agenzia:agenzia, ristr:ristr, ricavo:ricavo, acquisto:acquisto, lavori:lavori, K:K, utile:utile, gest:gest, inv:utile - gest,
     righe:[
@@ -2445,7 +2449,8 @@ function simCalcola(o, costiMese){
   }
   var chiuse = 0, primo = -1; for (i = 0; i < n; i++) { var fine = Math.round(i * 12 / n) + durata; if (fine <= 11) chiuse++; if (primo < 0 || fine < primo) primo = fine; }
   var costiAnno = 0; if (costiMese) costiMese.forEach(function(x){ costiAnno += x || 0; });
-  return { c:c, o:o, ops:ops, durata:durata, picco:picco, quando:quando, serie:serie, movG:gus, serieG:serieG, bassoG:-bassoG, aperte:aperte, insieme:Math.max.apply(null, aperte), chiuse:chiuse, primo:primo,
+  var lordo = chiuse * c.gest - costiAnno, imposte = Math.max(0, lordo) * (o.tasse || 0) / 100;
+  return { lordo:lordo, imposte:imposte, netto:lordo - imposte, n:n, c:c, o:o, ops:ops, durata:durata, picco:picco, quando:quando, serie:serie, movG:gus, serieG:serieG, bassoG:-bassoG, aperte:aperte, insieme:Math.max.apply(null, aperte), chiuse:chiuse, primo:primo,
     semplice:n * c.K * durata / 12, costiAnno:costiAnno };
 }
 function simulatore(){
@@ -2474,6 +2479,15 @@ function simulatore(){
     graf.addEventListener('mouseleave', function(){ scrivi(scelto); });
     scrivi(scelto);
     esito.replaceChildren(
+      h('h4', { class:'sim-tit' }, 'Quanto guadagna Gusmeroli'),
+      h('div', { class:'sim-num' },
+        num('Utile netto di Gusmeroli nel ' + ANNO_P, eur0(r.netto), 'compensi incassati, meno costi di struttura, meno imposte', 'big oro'),
+        num('Compensi incassati nel ' + ANNO_P, eur0(r.chiuse * c.gest), r.chiuse + ' operazioni chiuse entro dicembre × ' + eur0(c.gest)),
+        num('Compensi maturati', eur0(r.n * c.gest), 'dalle ' + r.n + ' operazioni avviate · ' + eur0((r.n - r.chiuse) * c.gest) + ' si incassano nel ' + (ANNO_P + 1)),
+        num('Costi di struttura', '− ' + eur0(r.costiAnno), r.costiAnno ? 'dal prospetto qui sotto' : 'nessun costo inserito nel prospetto'),
+        num('Imposte stimate', '− ' + eur0(r.imposte), String(o.tasse).replace('.', ',') + '% dell’utile (IRES e IRAP)'),
+        num('Compenso per operazione', eur0(c.gest), o.quota + '% dell’utile di ' + eur0(c.utile)),
+        num('Primo incasso', r.primo >= 0 ? mese(r.primo) : '–', 'prima la società anticipa ' + eur0(r.bassoG) + ' di costi')),
       h('h4', { class:'sim-tit' }, 'Capitale degli investitori'),
       h('div', { class:'sim-num' },
         num('Capitale massimo da raccogliere', eur0(r.picco), 'a ' + mese(r.quando) + ' · con ' + r.insieme + ' operazioni aperte insieme', 'big'),
@@ -2496,18 +2510,11 @@ function simulatore(){
         h('div', { class:'legend sim-leg' }, h('span', {}, h('i', { class:'p-acq' }), 'Dalla proposta al rogito'), h('span', {}, h('i', { class:'p-lav' }), 'Cantiere'), h('span', {}, h('i', { class:'p-ven' }), 'In vendita'), h('span', {}, h('i', { class:'p-inc' }), 'Incasso')),
         h('div', { class:'sim-mesi sim-sotto' }, graf, info)),
       h('p', { class:'small muted' }, 'Ogni riga è una operazione. Sotto, le barre sono le migliaia di euro degli investitori fuori in ogni mese; il puntino verde segna i mesi in cui Gusmeroli incassa.'),
-      h('h4', { class:'sim-tit' }, 'Cassa di Gusmeroli'),
-      h('div', { class:'sim-num' },
-        num('Compensi incassati nell’anno', eur0(r.chiuse * c.gest), r.chiuse + ' operazioni × ' + eur0(c.gest) + ' (' + o.quota + '% dell’utile)', 'big oro'),
-        num('Costi di struttura', eur0(r.costiAnno), r.costiAnno ? 'dal prospetto qui sotto' : 'nessun costo inserito nel prospetto'),
-        num('Risultato dell’anno', eur0(r.chiuse * c.gest - r.costiAnno), 'compensi meno costi', r.chiuse * c.gest - r.costiAnno >= 0 ? 'verde' : ''),
-        num('Primo incasso', r.primo >= 0 ? mese(r.primo) : '–', 'fino ad allora la società non incassa compensi'),
-        num('Cassa da coprire prima', eur0(r.bassoG), 'costi di struttura da anticipare prima dei primi incassi')),
       h('h4', { class:'sim-tit' }, 'Conto di una operazione'),
       h('div', { class:'sim-conto' },
         c.righe.map(function(x){ return h('div', { class:'sim-rg' }, h('span', {}, x[0]), h('span', { class:'f' }, x[1]), h('span', { class:'e' }, eur0(x[2]))); }),
         h('div', { class:'sim-rg tot' }, h('span', {}, 'Capitale dell’operazione'), h('span', { class:'f' }, ''), h('span', { class:'e' }, eur0(c.K))),
-        h('div', { class:'sim-rg' }, h('span', {}, 'Rivendita'), h('span', { class:'f' }, Math.round(r.o.mq) + ' m² × ' + eur0(o.vendMq) + '/m²'), h('span', { class:'e' }, eur0(c.ricavo))),
+        h('div', { class:'sim-rg' }, h('span', {}, 'Rivendita'), h('span', { class:'f' }, Math.round(r.o.mq) + ' m² × ' + eur0(r.o.mq ? c.ricavo / r.o.mq : 0) + '/m²'), h('span', { class:'e' }, eur0(c.ricavo))),
         h('div', { class:'sim-rg tot' }, h('span', {}, 'Utile'), h('span', { class:'f' }, 'ROI ' + (c.K ? pct(c.utile / c.K) : '–')), h('span', { class:'e' }, eur0(c.utile))),
         h('div', { class:'sim-rg' }, h('span', {}, 'di cui agli investitori'), h('span', { class:'f' }, (100 - o.quota) + '% dell’utile'), h('span', { class:'e' }, eur0(c.inv))),
         h('div', { class:'sim-rg' }, h('span', {}, 'di cui a Gusmeroli'), h('span', { class:'f' }, o.quota + '% dell’utile'), h('span', { class:'e' }, eur0(c.gest)))));
@@ -2537,10 +2544,12 @@ function simulatore(){
   return h('div', { class:'panel sim' },
     h('div', { class:'panel-head' }, h('h3', {}, 'Il piano ' + ANNO_P + ': capitale e cassa'),
       h('button', { class:'link', type:'button', onclick:function(){ S.sim = Object.assign({}, SIM_DEF); try { localStorage.removeItem(SIM_CHIAVE); } catch (e) {} render(); } }, 'Rimetti i valori di via Friuli')),
-    h('p', { class:'small muted' }, 'Ogni operazione ha le proporzioni del business plan di via Friuli 8. Scegli la taglia e quante ne fai: il resto è calcolato.'),
+    h('p', { class:'small muted' }, 'Ogni operazione ha i costi del business plan di via Friuli 8, in proporzione. Scegli taglia, numero, ROI e durata: il resto è calcolato.'),
     h('div', { class:'sim-scelte' },
       scegli('taglia', 'Taglia dell’operazione', [500000, 550000, 600000, 700000], function(v){ return eur0(v); }),
-      scegli('n', 'Operazioni nell’anno', [6, 8, 10, 12], function(v){ return String(v); })),
+      scegli('n', 'Operazioni nell’anno', [6, 8, 10, 12], function(v){ return String(v); }),
+      scegli('roi', 'ROI dell’operazione', [20, 25, 30], function(v){ return v + '%'; }),
+      scegli('durata', 'Durata di una operazione', [5, 6, 7, 8], function(v){ return v + ' mesi'; })),
     esito,
     accEl('sim-ipotesi', false, 'acc sim-ip', h('summary', {}, 'Ipotesi del calcolo'), h('div', { class:'acc-body' },
       h('p', { class:'small muted' }, 'Sono le proporzioni del business plan di via Friuli 8, riportate alla taglia scelta. Di norma non serve toccarle.'),
@@ -2551,9 +2560,8 @@ function simulatore(){
         campo('notaio', 'Notaio (€)', { min:0, step:100 }), campo('tecnico', 'Tecnico e pratiche (€)', { min:0, step:100 })]),
       gruppo('Lavori e vendita', [campo('mqLav', 'Superficie da ristrutturare (m² netti)', { min:0, step:1 }), campo('lavMq', 'Ristrutturazione (€/m²)', { min:0, step:50 }),
         campo('arredo', 'Arredo e allestimento (€)', { min:0, step:500 }), campo('altri', 'Utenze, condominio, altro (€)', { min:0, step:100 }),
-        campo('vendMq', 'Prezzo di rivendita (€/m²)', { min:0, step:50 }), campo('quota', 'Compenso di Gusmeroli (% dell’utile)', { min:0, max:100, step:1 })]),
-      gruppo('Tempi', [campo('mAcq', 'Mesi da proposta a rogito d’acquisto', { min:0, max:12, step:1 }), campo('mLav', 'Mesi di lavori', { min:0, max:12, step:1 }),
-        campo('mVen', 'Mesi da fine lavori a rogito di vendita', { min:0, max:12, step:1 }), campo('ritardo', 'Ritardo imprevisto (mesi)', { min:0, max:12, step:1 })]),
+        campo('quota', 'Compenso di Gusmeroli (% dell’utile)', { min:0, max:100, step:1 }), campo('tasse', 'Imposte sull’utile di Gusmeroli (%)', { min:0, max:100, step:0.1 }),
+        campo('ritardo', 'Ritardo imprevisto sulle vendite (mesi)', { min:0, max:12, step:1 })]),
       gruppo('Leve', [campo('caparra', 'Caparra versata all’acquisto (%)', { min:0, max:100, step:1 }), campo('capComp', 'Caparra incassata dal compratore (%)', { min:0, max:100, step:1 }),
         campo('mComp', 'Mesi prima del rogito in cui la incasso', { min:0, max:12, step:1 }),
         scelta('giorni', 'Pagamento dell’impresa', [[0, 'Subito'], [30, 'A 30 giorni'], [60, 'A 60 giorni'], [90, 'A 90 giorni'], [120, 'A 120 giorni']]),
@@ -3075,7 +3083,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '46247031a71e';
+  var V = 'aadb45ca031b';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
