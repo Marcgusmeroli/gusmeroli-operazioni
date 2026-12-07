@@ -447,6 +447,9 @@ function dopoAccesso(sessione){
                fatte: ff.filter(function(f){ return f.stato === 'fatto'; }).length, faseTitolo: cur ? cur.titolo : '',
                capitale:cap, ricavi:Number(d.rivendita) || 0, sfondo: /^[\w.-]+\.(jpg|png|webp)$/.test(d.sfondo || '') ? d.sfondo : '',
                fase: ff.length ? (cur ? 'fase ' + (ff.indexOf(cur) + 1) + ' di ' + ff.length : 'conclusa') : '',
+               quota: d.quotaGestione != null ? Number(d.quotaGestione) : 30, vendita: d.dataVenditaPrevista || '',
+               acquisto: (ff.filter(function(f){ return /rogito d.acquisto/i.test(f.titolo || ''); })[0] || {}).inizio || '',
+               investitori: (Array.isArray(d.parti) ? d.parti : []).map(function(p){ return p.nome; }).filter(Boolean).join(', '),
                ruolo: admin ? 'gestore' : (a ? a.ruolo : 'lettore') };
     }).sort(function(a, b){ return a.nome.localeCompare(b.nome); });
     if (!elenco.length && !admin) {
@@ -455,6 +458,8 @@ function dopoAccesso(sessione){
         el('button', { class:'piano', type:'button', onclick:esci }, 'Esci'));
       return;
     }
+    /* per il prospetto della società: i numeri di piano di ogni operazione (solo agli amministratori) */
+    window.GUSMEROLI_OPERAZIONI = admin ? elenco.filter(function(o){ return o.id !== SOC; }) : [];
     var scelta = aperta();
     var o = elenco.filter(function(x){ return x.id === scelta; })[0];
     if (!o && !admin && elenco.length === 1) o = elenco[0];

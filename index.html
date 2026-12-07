@@ -382,6 +382,17 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   #lb img{max-height:100%;max-width:100%}
   #lb .lb-freccia{width:44px;height:44px}
 }
+.prosp{display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+.prosp-r{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr)) minmax(0,1.25fr);gap:6px;padding:6px 8px;border-radius:8px;font-size:13.5px;align-items:baseline}
+.prosp-r > span{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prosp-r > span:first-child{text-align:left;text-transform:capitalize;color:#C9A96A}
+.prosp-r:nth-child(even){background:rgba(255,255,255,.04)}
+.prosp-r.forte{background:rgba(143,217,168,.08)}
+.prosp-h{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#C9C1B2}
+.prosp-h > span{white-space:normal}
+.prosp-t{margin-top:4px;font-weight:600;border-top:1px solid rgba(255,255,255,.2);border-radius:0}
+.prosp .pos{color:#8FD9A8}.prosp .neg{color:#F0A8A0}
+@media (max-width:560px){.prosp-r{grid-template-columns:30px repeat(4,minmax(0,1fr));font-size:11.5px;gap:4px;padding:5px 4px}.prosp-r > span:nth-child(6){grid-column:2 / -1;font-size:10.5px;color:#C9C1B2}.prosp-r > span:nth-child(6):not(:empty)::before{content:"capitale investitori ";}.prosp-h > span:nth-child(6){display:none}.prosp-h{font-size:8.5px;letter-spacing:.04em}}
 .movs{display:flex;flex-direction:column}
 .mov{display:flex;flex-direction:column;gap:2px;padding:8px 12px;margin-top:5px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);transition:border-color .2s,background .2s}
 .mov:has(.graffetta){cursor:pointer}
@@ -834,8 +845,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=96afd623c5f3"></script>
-<script src="archivio.js?v=96afd623c5f3"></script>
+<script src="config.js?v=9a313dd12aff"></script>
+<script src="archivio.js?v=9a313dd12aff"></script>
 <script>
 (function(){
 'use strict';
@@ -847,11 +858,13 @@ var ALIAS = { lavori:'piano', scheda:'oggi' };
 /* icone e nomi brevi per la barra in basso del telefono */
 var ICONE = { oggi:'M3 11l9-7 9 7v9h-6v-6H9v6H3z', cassa:'M4 20V11M10 20V5M16 20v-7M2 20h20',
   piano:'M4 6h16v14H4zM4 10h16M8 14l3 3 5-6', diario:'M4 5h16v11H10l-6 4z', documenti:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6' };
-var CORTI = { diario:'Novità', documenti:'Documenti' };
+var CORTI = { diario:'Novità', documenti:'Documenti', prospetto:'Prospetto' };
+ICONE.prospetto = 'M4 19h16M6 16l4-5 3 3 5-7M18 7h-3M18 7v3';
+var ANNO_P = 2027;
 var STATI_OP = ['In acquisizione','Rogito fatto','Cantiere','In vendita','Venduta','Chiusa'];
 var CATEGORIE = ['01 Acquisto','02 Business plan','03 Progetto','04 Render','05 Capitolato','06 Preventivi','07 Fatture','08 Foto','09 Documenti commercializzazione','10 Vendita','11 Investitori','Altro'];
 var STATI = [['da-fare','Da fare'],['in-corso','In corso'],['fatto','Fatto']];
-var S = { op: undefined, fasi: [], azioni: [], cassa: [], rischi: [], mov: [], doc: [], diario: [], lavori: [], decisioni: [], aperti: {},
+var S = { op: undefined, fasi: [], azioni: [], cassa: [], rischi: [], mov: [], doc: [], diario: [], lavori: [], decisioni: [], prospetto: [], aperti: {},
           canEdit: false, db: null, assets: null, status: 'loading', slow: false, view: 'oggi', filtro: 'tutti' };
 
 /* ---------- utilità ---------- */
@@ -2139,7 +2152,7 @@ function applicaRiservato(){
   if (r && r.conti && S.view === 'cassa') S.view = 'oggi';
 }
 function viste(){
-  if (soc()) return [['cassa','Movimenti'],['documenti','Documenti']];
+  if (soc()) return [['cassa','Movimenti'],['prospetto','Prospetto ' + ANNO_P],['documenti','Documenti']];
   var r = ris();
   return r && r.conti ? VIEWS.filter(function(v){ return v[0] !== 'cassa'; }) : VIEWS;
 }
@@ -2175,7 +2188,7 @@ function rigaMov(o){
   return h('div', { class:'mov' },
     h('div', { class:'mov-su' }, h('strong', { class:'mov-t' }, o.titolo), h('span', { class:'mov-imp' + (o.positivo ? ' pos' : '') }, o.importo)),
     h('div', { class:'mov-giu' },
-      h('span', { class:'mov-d' }, o.stato ? [h('b', { class:'mov-st ' + o.stato[0] }, o.stato[1]), ' · '] : null, [dataCorta(o.data)].concat(o.dettagli || []).filter(Boolean).join(' · ')),
+      h('span', { class:'mov-d' }, o.stato ? [h('b', { class:'mov-st ' + o.stato[0] }, o.stato[1]), ' · '] : null, [o.data ? dataCorta(o.data) : ''].concat(o.dettagli || []).filter(Boolean).join(' · ')),
       h('span', { class:'mov-az' }, allegato(o.allegato), mat)));
 }
 /* i movimenti raggruppati per mese, dal più recente */
@@ -2216,6 +2229,122 @@ function vMovSoc(){
           stato: m.stato === 'da-pagare' ? ['warn', entra ? 'Da incassare' : 'Da pagare'] : null,
           allegato:m.allegato, modifica:function(){ editMovSoc(m); } });
       })) : h('p', { class:'muted' }, 'Nessun movimento registrato. Parti dal primo: una fattura, un bonifico, un incasso.'))
+  ];
+}
+
+/* ---------- Prospetto dell'anno: il piano della società ----------
+   Tre cose in una pagina: le operazioni previste (capitale degli investitori, rivendita, compenso per Gusmeroli),
+   i costi di struttura della società, e il conto mese per mese. Le righe stanno nella raccolta «prospetto». */
+var MESI_P = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+function opzMesi(prima, dopo){
+  var o = MESI_P.map(function(m, i){ return [String(i + 1), m + ' ' + ANNO_P]; });
+  if (prima) o.unshift(['0', prima]);
+  if (dopo) o.push(['13', dopo]);
+  return o;
+}
+function nMese(v, def){ var n = Number(v); return isNaN(n) || v === '' || v == null ? def : n; }
+function meseTesto(n, prima, dopo){ return n <= 0 ? prima : n >= 13 ? dopo : MESI_P[n - 1]; }
+var CADENZE = [['mensile','Ogni mese'],['trimestrale','Ogni tre mesi'],['annuale','Una volta l’anno'],['unica','Una volta sola']];
+function mesiCosto(c){
+  if (c.cadenza === 'mensile') return [1,2,3,4,5,6,7,8,9,10,11,12];
+  if (c.cadenza === 'trimestrale') return [3,6,9,12];
+  var m = nMese(c.mese, 1); return m >= 1 && m <= 12 ? [m] : [];
+}
+function contiProspetto(){
+  var ops = S.prospetto.filter(function(x){ return x.tipo === 'operazione'; }), costi = S.prospetto.filter(function(x){ return x.tipo === 'costo'; });
+  var mesi = MESI_P.map(function(){ return { entrate:0, uscite:0, capitale:0, ops:0 }; }), r = { ops:ops, costi:costi, mesi:mesi, capitale:0, ricavi:0, compensi:0, costiTot:0, picco:0 };
+  ops.forEach(function(o){
+    var cap = Number(o.capitale) || 0, comp = Number(o.compenso) || 0, a = nMese(o.acquisto, 0), v = nMese(o.vendita, 13);
+    r.capitale += cap; r.ricavi += Number(o.ricavi) || 0;
+    if (v >= 1 && v <= 12) { mesi[v - 1].entrate += comp; r.compensi += comp; }
+    for (var m = Math.max(1, a); m <= Math.min(12, v); m++) { mesi[m - 1].capitale += cap; mesi[m - 1].ops++; }
+  });
+  costi.forEach(function(c){ mesiCosto(c).forEach(function(m){ var n = Number(c.importo) || 0; mesi[m - 1].uscite += n; r.costiTot += n; }); });
+  mesi.forEach(function(m){ if (m.capitale > r.picco) r.picco = m.capitale; });
+  return r;
+}
+function editOpProspetto(o){
+  apriForm({ titolo: o ? 'Operazione nel prospetto' : 'Nuova operazione prevista', valori: o || { stato:'pianificata', acquisto:'1', vendita:'6' }, campi: [
+    { k:'nome', label:'Operazione', obbl:true, segnaposto:'es. Via Friuli 8, oppure «Operazione 4 · Milano»' },
+    { k:'stato', label:'Stato', tipo:'select', opzioni:[['in-corso','In corso'],['pianificata','Pianificata']], meta:true },
+    { k:'investitori', label:'Chi mette il capitale', meta:true, segnaposto:'es. EMR, Orlandi e Panzeri' },
+    { k:'acquisto', label:'Acquisto (rogito)', tipo:'select', opzioni:opzMesi('Già fatto prima del ' + ANNO_P, 'Dopo il ' + ANNO_P), meta:true },
+    { k:'vendita', label:'Vendita e incasso', tipo:'select', opzioni:opzMesi(null, 'Dopo il ' + ANNO_P), meta:true },
+    { k:'capitale', label:'Capitale degli investitori (€)', tipo:'number', obbl:true, meta:true },
+    { k:'ricavi', label:'Rivendita prevista (€)', tipo:'number', meta:true },
+    { k:'compenso', label:'Compenso per Gusmeroli (€)', tipo:'number', aiuto:'Quanto incassa la società alla vendita. Di norma il 30% dell’utile dell’operazione.' },
+    { k:'nota', label:'Nota', tipo:'textarea' }
+  ], onSalva: function(v){ return salva('prospetto', o && o.id, Object.assign({}, o, v, { tipo:'operazione', anno:ANNO_P })); },
+     onElimina: o ? function(){ return elimina('prospetto', o, []); } : null });
+}
+function editCostoProspetto(c){
+  apriForm({ titolo: c ? 'Costo di struttura' : 'Nuovo costo di struttura', valori: c || { cadenza:'mensile', mese:'1' }, campi: [
+    { k:'voce', label:'Voce', obbl:true, segnaposto:'es. Commercialista, software, assicurazione' },
+    { k:'importo', label:'Importo ogni volta (€)', tipo:'number', obbl:true, meta:true },
+    { k:'cadenza', label:'Quando si paga', tipo:'select', opzioni:CADENZE, meta:true },
+    { k:'mese', label:'Mese (se una volta l’anno o una volta sola)', tipo:'select', opzioni:opzMesi() },
+    { k:'nota', label:'Nota', tipo:'textarea' }
+  ], onSalva: function(v){ return salva('prospetto', c && c.id, Object.assign({}, c, v, { tipo:'costo', anno:ANNO_P })); },
+     onElimina: c ? function(){ return elimina('prospetto', c, []); } : null });
+}
+/* porta nel prospetto le operazioni già in archivio, con i loro numeri di piano; rilanciandolo le aggiorna senza doppioni */
+function importaOperazioni(){
+  var ops = window.GUSMEROLI_OPERAZIONI || [];
+  return Promise.all(ops.map(function(o){
+    var a = String(o.acquisto || ''), v = String(o.vendita || ''), anno = String(ANNO_P);
+    var acq = !a ? '0' : a.slice(0, 4) < anno ? '0' : a.slice(0, 4) > anno ? '13' : String(Number(a.slice(5, 7)));
+    var ven = !v ? '13' : v.slice(0, 4) < anno ? '1' : v.slice(0, 4) > anno ? '13' : String(Number(v.slice(5, 7)));
+    var utile = Math.max(0, (Number(o.ricavi) || 0) - (Number(o.capitale) || 0));
+    var gia = S.prospetto.filter(function(x){ return x.id === 'op-' + o.id; })[0] || {};
+    return salva('prospetto', 'op-' + o.id, Object.assign({}, gia, { tipo:'operazione', anno:ANNO_P, nome:o.nome, stato:'in-corso', investitori:o.investitori || gia.investitori || '',
+      acquisto:acq, vendita:ven, capitale:Math.round(Number(o.capitale) || 0), ricavi:Math.round(Number(o.ricavi) || 0),
+      compenso:Math.round(utile * (Number(o.quota) || 0) / 100), nota:gia.nota || '' }));
+  }));
+}
+function vProspetto(){
+  var p = contiProspetto(), cum = 0, haOps = (window.GUSMEROLI_OPERAZIONI || []).length;
+  var eff = { ent:0, usc:0 };
+  S.mov.forEach(function(m){ if (String(m.data || '').slice(0, 4) !== String(ANNO_P) || m.stato === 'da-pagare') return; var n = Number(m.importo) || 0; if (m.verso === 'entrata') eff.ent += n; else eff.usc += n; });
+  function cella(t, c){ return h('span', { class:c || '' }, t); }
+  return [
+    h('section', { class:'intro' },
+      h('div', { class:'intro-text' }, h('p', { class:'eyebrow' }, 'Società · piano dell’anno'), h('h1', { class:'compact' }, 'Prospetto ' + ANNO_P),
+        h('p', { class:'live' }, 'Operazioni previste, capitale degli investitori e costi della società. Visibile solo agli amministratori.')),
+      h('div', { class:'intro-side' }, S.canEdit ? [btn('Aggiungi operazione', function(){ editOpProspetto(); }), btn('Aggiungi costo', function(){ editCostoProspetto(); }, 'ghost')] : null)),
+    h('div', { class:'tiles' },
+      tile('Operazioni', String(p.ops.length), p.ops.filter(function(o){ return o.stato === 'pianificata'; }).length + ' pianificate · rivendite ' + eur0(p.ricavi)),
+      tile('Capitale degli investitori', eur0(p.capitale), 'picco nello stesso mese ' + eur0(p.picco)),
+      tile('Compensi per Gusmeroli', eur0(p.compensi), 'incassi previsti nel ' + ANNO_P),
+      tile('Costi di struttura', eur0(p.costiTot), 'risultato previsto ' + eur0(p.compensi - p.costiTot))),
+    h('div', { class:'panel' },
+      h('div', { class:'panel-head' }, h('h3', {}, 'Operazioni'),
+        S.canEdit && haOps ? h('button', { class:'link', type:'button', onclick:function(e){ var b = e.currentTarget; b.disabled = true; b.textContent = 'Importo…'; importaOperazioni().then(function(){}, function(){ b.disabled = false; b.textContent = 'Non riuscito, riprova'; }); } }, p.ops.length ? 'Aggiorna dalle operazioni in corso' : 'Importa le operazioni in corso') : null),
+      p.ops.length ? h('div', { class:'movs' }, p.ops.slice().sort(function(a, b){ return nMese(a.vendita, 13) - nMese(b.vendita, 13); }).map(function(o){
+        var a = nMese(o.acquisto, 0), v = nMese(o.vendita, 13);
+        return rigaMov({ titolo:o.nome, importo:eur0(o.capitale), stato: o.stato === 'pianificata' ? ['gold', 'Pianificata'] : ['ok', 'In corso'],
+          dettagli:['acquisto ' + meseTesto(a, 'già fatto', 'dopo il ' + ANNO_P) + ' → vendita ' + meseTesto(v, '', 'dopo il ' + ANNO_P), o.investitori,
+            Number(o.ricavi) ? 'rivendita ' + eur0(o.ricavi) : '', Number(o.compenso) ? 'compenso Gusmeroli ' + eur0(o.compenso) : '', o.nota],
+          modifica:function(){ editOpProspetto(o); } });
+      })) : h('p', { class:'muted' }, haOps ? 'Ancora nessuna operazione nel prospetto. Parti importando quelle in corso, poi aggiungi quelle che prevedi per il ' + ANNO_P + '.' : 'Ancora nessuna operazione nel prospetto. Per importare quelle in corso apri il sito dalla pagina con l’elenco delle operazioni.'),
+      p.ops.length ? h('p', { class:'small muted', style:'margin-top:10px' }, 'A destra il capitale messo dagli investitori. Il compenso entra nei conti nel mese della vendita.') : null),
+    h('div', { class:'panel' },
+      h('div', { class:'panel-head' }, h('h3', {}, 'Costi di struttura')),
+      p.costi.length ? h('div', { class:'movs' }, p.costi.map(function(c){
+        var ms = mesiCosto(c), tot = (Number(c.importo) || 0) * ms.length, cad = (CADENZE.filter(function(x){ return x[0] === c.cadenza; })[0] || [])[1] || '';
+        return rigaMov({ titolo:c.voce, importo:'− ' + eur0(tot), dettagli:[eur(c.importo) + ' · ' + cad.toLowerCase() + (c.cadenza === 'annuale' || c.cadenza === 'unica' ? ' (' + meseTesto(nMese(c.mese, 1)) + ')' : ''), c.nota],
+          modifica:function(){ editCostoProspetto(c); } });
+      })) : h('p', { class:'muted' }, 'Nessun costo inserito. Aggiungi le spese fisse della società: commercialista, software, assicurazioni, banca.')),
+    h('div', { class:'panel' },
+      h('div', { class:'panel-head' }, h('h3', {}, 'Mese per mese')),
+      h('div', { class:'prosp' },
+        h('div', { class:'prosp-r prosp-h' }, cella('Mese'), cella('Entrate'), cella('Uscite'), cella('Saldo'), cella('Cumulato'), cella('Capitale investitori')),
+        p.mesi.map(function(m, i){
+          var s = m.entrate - m.uscite; cum += s;
+          return h('div', { class:'prosp-r' + (m.entrate ? ' forte' : '') }, cella(MESI_P[i]), cella(m.entrate ? eur0(m.entrate) : '–', m.entrate ? 'pos' : ''), cella(m.uscite ? eur0(m.uscite) : '–'),
+            cella(s ? eur0(s) : '–', s < 0 ? 'neg' : s > 0 ? 'pos' : ''), cella(eur0(cum), cum < 0 ? 'neg' : ''), cella(m.capitale ? eur0(m.capitale) : '–'));
+        }),
+        h('div', { class:'prosp-r prosp-t' }, cella('Anno'), cella(eur0(p.compensi)), cella(eur0(p.costiTot)), cella(eur0(p.compensi - p.costiTot)), cella(''), cella('picco ' + eur0(p.picco)))),
+      h('p', { class:'small muted', style:'margin-top:10px' }, 'Consuntivo ' + ANNO_P + ' dai movimenti registrati: entrate ' + eur(eff.ent) + ', uscite ' + eur(eff.usc) + '.'))
   ];
 }
 
@@ -2610,7 +2739,7 @@ function render(){
   barraAnteprima();
   benvenuto();
   var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
-  if (soc() && S.view !== 'documenti') S.view = 'cassa';
+  if (soc() && S.view !== 'documenti' && S.view !== 'prospetto') S.view = 'cassa';
   document.body.classList.add('vetro');
   document.body.classList.toggle('scuro', S.view !== 'oggi' || soc());
   document.body.style.setProperty('--sfondo', 'url("' + (sfondo ? (blob(sfondo) || sfondo) : 'sfondo.jpg') + '")');
@@ -2628,7 +2757,7 @@ function render(){
   else if (S.op === undefined) out = h('div', { class:'empty' }, h('p', {}, S.slow ? 'I dati non rispondono ancora. La pagina si aggiorna da sola appena arrivano.' : 'Carico i dati dell’operazione…'));
   else if (S.op === null) out = h('div', { class:'empty' }, h('h2', {}, 'Operazione non ancora creata'), h('p', {}, 'Qui compariranno struttura, piano economico, piano d’azione, conti, documenti e foto dell’operazione.'), S.canEdit ? btn('Crea l’operazione', editOp) : null);
   else {
-    try { out = (soc() ? ({ documenti:vDocumenti }[S.view] || vMovSoc) : ({ oggi:vOggi, cassa:vConti, piano:vAvanzamento, diario:vDiario, documenti:vDocumenti }[S.view] || vOggi))(); }
+    try { out = (soc() ? ({ documenti:vDocumenti, prospetto:vProspetto }[S.view] || vMovSoc) : ({ oggi:vOggi, cassa:vConti, piano:vAvanzamento, diario:vDiario, documenti:vDocumenti }[S.view] || vOggi))(); }
     catch (e) {
       if (window.console) console.error(e);
       out = h('div', { class:'empty' }, h('h2', {}, 'Questa pagina non si è aperta'),
@@ -2677,6 +2806,7 @@ function avvia(){
     ascolta('lavori', 'lavori', byOrdine);
     ascolta('decisioni', 'decisioni', function(a, b){ return String(a.scadenza || '').localeCompare(String(b.scadenza || '')); });
     ascolta('movimenti', 'mov', byDataDesc);
+    ascolta('prospetto', 'prospetto', function(a, b){ return String(a.nome || a.voce || '').localeCompare(String(b.nome || b.voce || ''), 'it'); });
     ascolta('documenti', 'doc', byDataDesc);
     ascolta('diario', 'diario', byDataDesc);
   }).catch(function(){ S.status = 'error'; render(); });
@@ -2686,7 +2816,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '96afd623c5f3';
+  var V = '9a313dd12aff';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
