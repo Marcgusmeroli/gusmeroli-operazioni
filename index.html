@@ -397,6 +397,36 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sim-col:hover .sim-bar,.sim-col:focus-visible .sim-bar,.sim-col.sel .sim-bar{background:#C9A96A;box-shadow:0 0 14px rgba(201,169,106,.75);transform:scaleX(1.12)}
 .sim-col:hover .sim-v,.sim-col.sel .sim-v,.sim-col:hover .sim-m,.sim-col.sel .sim-m{color:#C9A96A;font-weight:600}
 .sim-mesi{display:flex;flex-direction:column;gap:8px}
+.sim-scelte{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0 4px}
+.sim-sc{display:flex;flex-direction:column;gap:6px}
+.sim-sc .l{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#C9A96A}
+.sim-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sim-sc:last-child .sim-chips button{min-width:56px}
+.sim-chips button{flex:1 1 0;min-width:112px;height:44px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);color:#F4EFE6;font-family:var(--serif);font-size:16px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,border-color .2s,transform .2s}
+.sim-chips button:hover{border-color:#C9A96A;transform:translateY(-2px)}
+.sim-chips button[aria-pressed="true"]{background:#C9A96A;color:#141414;border-color:transparent;font-weight:600}
+.sim-piano{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.sim-tl{display:flex;flex-direction:column;gap:3px}
+.sim-tr{display:flex;align-items:center;gap:6px;border-radius:6px;transition:background .2s}
+.sim-tr:not(.sim-th):hover{background:rgba(201,169,106,.14)}
+.sim-tn{flex:none;width:18px;font-size:11px;color:#C9A96A;text-align:right;font-variant-numeric:tabular-nums}
+.sim-tc{flex:1;display:grid;grid-template-columns:repeat(var(--k,12),minmax(0,1fr));gap:3px}
+.sim-tc i{display:block;height:12px;border-radius:3px;background:rgba(255,255,255,.05);font-style:normal}
+.sim-th .sim-tc i{height:auto;background:none;text-align:center;font-size:10px;text-transform:uppercase;color:#C9C1B2}
+.sim-th .sim-tc i.dopo{opacity:.55}
+.sim-tc i.p-acq,.sim-leg i.p-acq{background:rgba(244,239,230,.3)}
+.sim-tc i.p-lav,.sim-leg i.p-lav{background:#C9A96A}
+.sim-tc i.p-ven,.sim-leg i.p-ven{background:rgba(244,239,230,.75)}
+.sim-tc i.p-inc,.sim-leg i.p-inc{background:#8FD9A8;box-shadow:0 0 8px rgba(143,217,168,.7)}
+.sim-sotto .sim-v{visibility:hidden}
+.sim-sotto .sim-col.picco .sim-v,.sim-sotto .sim-col.sel .sim-v,.sim-sotto .sim-col:hover .sim-v{visibility:visible}
+.sim-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#C9C1B2}
+.sim-leg span{display:inline-flex;align-items:center;gap:6px}
+.sim-leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sim-sotto{padding-left:24px}
+.sim-sotto .sim-info{margin-left:-24px}
+.sim-sotto .sim-graf{height:120px}
+details.sim-ip{margin-top:14px}
 .sim-tit{margin:10px 0 0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9A96A;font-weight:400}
 .sim-num > div.verde .v{color:#8FD9A8}
 .sim-num > div.big.oro{background:rgba(143,217,168,.08);border-color:rgba(143,217,168,.45)}
@@ -894,8 +924,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=0a79ebccd293"></script>
-<script src="archivio.js?v=0a79ebccd293"></script>
+<script src="config.js?v=46247031a71e"></script>
+<script src="archivio.js?v=46247031a71e"></script>
 <script>
 (function(){
 'use strict';
@@ -2356,10 +2386,16 @@ function importaOperazioni(){
 /* Valori di partenza: il business plan di via Friuli 8. Come nel foglio Excel, si inseriscono solo i dati di base
    (metri, prezzo, percentuali, costo dei lavori al metro) e tutto il resto è calcolato:
    imposta di registro = prezzo × 9% + 100 €; agenzia = prezzo × 4% + IVA; ristrutturazione = m² netti × €/m²; rivendita = m² × €/m². */
-var SIM_DEF = { n:12, mq:88, prezzo:400000, vendMq:7727, regPct:9, regFisso:100, agPct:4, agIva:22, notaio:2300, tecnico:2300,
+var SIM_DEF = { taglia:500000, n:12, mq:88, prezzo:400000, vendMq:7727, regPct:9, regFisso:100, agPct:4, agIva:22, notaio:2300, tecnico:2300,
   mqLav:63, lavMq:800, arredo:8000, altri:3800, quota:30,
   caparra:10, mAcq:3, mLav:2, mVen:2, ritardo:0, capComp:10, mComp:2, giorni:0, reinvesto:'si' };
-var SIM_CHIAVE = 'gusmeroli-sim-formule';
+var SIM_CHIAVE = 'gusmeroli-sim-piano';
+/* porta l'operazione-tipo alla taglia scelta tenendo tutte le proporzioni del business plan (stesso prezzo al metro, stesso ROI) */
+function simScala(o){
+  var base = simConto(o).K, f = base > 0 && o.taglia > 0 ? o.taglia / base : 1, x = Object.assign({}, o);
+  ['mq', 'prezzo', 'regFisso', 'notaio', 'tecnico', 'mqLav', 'arredo', 'altri'].forEach(function(k){ x[k] = o[k] * f; });
+  return x;
+}
 function simLeggi(){
   if (S.sim) return S.sim;
   var v = {}; try { v = JSON.parse(localStorage.getItem(SIM_CHIAVE) || '{}') || {}; } catch (e) {}
@@ -2373,19 +2409,20 @@ function simConto(o){
   var gest = Math.max(0, utile) * o.quota / 100;
   return { registro:registro, agenzia:agenzia, ristr:ristr, ricavo:ricavo, acquisto:acquisto, lavori:lavori, K:K, utile:utile, gest:gest, inv:utile - gest,
     righe:[
-      ['Prezzo d’acquisto', o.mq ? o.mq + ' m² × ' + eur0(o.prezzo / o.mq) + '/m²' : '', o.prezzo],
-      ['Imposta di registro', o.regPct + '% del prezzo + ' + eur0(o.regFisso), registro],
+      ['Prezzo d’acquisto', o.mq ? Math.round(o.mq) + ' m² × ' + eur0(o.prezzo / o.mq) + '/m²' : '', o.prezzo],
+      ['Imposta di registro', o.regPct + '% del prezzo + fisso', registro],
       ['Agenzia', o.agPct + '% del prezzo' + (o.agIva ? ' + IVA ' + o.agIva + '%' : ''), agenzia],
       ['Notaio', 'fisso', o.notaio], ['Tecnico e pratiche', 'fisso', o.tecnico],
-      ['Ristrutturazione', o.mqLav + ' m² netti × ' + eur0(o.lavMq) + '/m²', ristr],
+      ['Ristrutturazione', Math.round(o.mqLav) + ' m² netti × ' + eur0(o.lavMq) + '/m²', ristr],
       ['Arredo e allestimento', 'fisso', o.arredo], ['Utenze, condominio, altro', 'fisso', o.altri]] };
 }
 /* Due conti separati, mese per mese:
    - il capitale degli investitori: pagano tutta l'operazione e alla vendita incassano il ricavo meno il compenso di gestione;
    - la cassa di Gusmeroli: incassa il compenso alla vendita e paga i costi di struttura del prospetto. */
 function simCalcola(o, costiMese){
+  o = simScala(o);
   var c = simConto(o), n = Math.max(1, Math.round(o.n)), durata = o.mAcq + o.mLav + o.mVen + o.ritardo;
-  var orizz = 12 + durata + 4, inv = [], gus = [], aperte = [], i, m;
+  var orizz = 12 + durata + 4, inv = [], gus = [], aperte = [], ops = [], i, m;
   for (m = 0; m <= orizz; m++) { inv.push(0); gus.push(-(costiMese ? costiMese[m % 12] || 0 : 0)); aperte.push(0); }
   function metti(a, mese, v){ mese = Math.max(0, Math.round(mese)); if (mese <= orizz) a[mese] += v; }
   for (i = 0; i < n; i++) {
@@ -2398,6 +2435,7 @@ function simCalcola(o, costiMese){
     metti(inv, Math.max(rog, ven - o.mComp), ac);                                                /* caparra del compratore */
     metti(inv, ven, c.ricavo - ac - c.gest - (o.reinvesto === 'no' ? Math.max(0, c.inv) : 0));   /* saldo alla vendita, tolto il compenso */
     metti(gus, ven, c.gest);
+    ops.push({ s:s, rog:rog, fineLav:rog + nl, ven:ven });
     for (m = s; m < ven && m <= orizz; m++) aperte[m]++;
   }
   var cum = 0, picco = 0, quando = 0, serie = [], cg = 0, serieG = [], bassoG = 0;
@@ -2407,7 +2445,7 @@ function simCalcola(o, costiMese){
   }
   var chiuse = 0, primo = -1; for (i = 0; i < n; i++) { var fine = Math.round(i * 12 / n) + durata; if (fine <= 11) chiuse++; if (primo < 0 || fine < primo) primo = fine; }
   var costiAnno = 0; if (costiMese) costiMese.forEach(function(x){ costiAnno += x || 0; });
-  return { c:c, durata:durata, picco:picco, quando:quando, serie:serie, movG:gus, serieG:serieG, bassoG:-bassoG, aperte:aperte, insieme:Math.max.apply(null, aperte), chiuse:chiuse, primo:primo,
+  return { c:c, o:o, ops:ops, durata:durata, picco:picco, quando:quando, serie:serie, movG:gus, serieG:serieG, bassoG:-bassoG, aperte:aperte, insieme:Math.max.apply(null, aperte), chiuse:chiuse, primo:primo,
     semplice:n * c.K * durata / 12, costiAnno:costiAnno };
 }
 function simulatore(){
@@ -2443,8 +2481,21 @@ function simulatore(){
         num('Risparmio', eur0(Math.max(0, r.semplice - r.picco)), r.semplice ? Math.round(Math.max(0, r.semplice - r.picco) / r.semplice * 100) + '% in meno' : '', 'verde'),
         num('Utile degli investitori nell’anno', eur0(r.chiuse * c.inv), r.chiuse + ' operazioni incassate entro dicembre · ' + eur0(c.inv) + ' l’una'),
         num('Rendimento per gli investitori', c.K ? pct(c.inv / c.K) : '–', 'per operazione, in ' + r.durata + ' mesi · ' + (r.picco ? pct(r.chiuse * c.inv / r.picco) : '–') + ' sul capitale massimo')),
-      h('div', { class:'sim-mesi' }, graf, info),
-      h('p', { class:'small muted' }, 'Le barre sono le migliaia di euro degli investitori fuori in ogni mese, da gennaio. Il puntino verde segna i mesi in cui Gusmeroli incassa un compenso.'),
+      h('h4', { class:'sim-tit' }, 'Il piano dell’anno'),
+      h('div', { class:'sim-piano' },
+        h('div', { class:'sim-tl' },
+          h('div', { class:'sim-tr sim-th' }, h('span', { class:'sim-tn' }, ''), h('span', { class:'sim-tc', style:'--k:' + fino }, r.serie.slice(0, fino).map(function(x, m){ return h('i', { class: m >= 12 ? 'dopo' : '' }, MESI_P[m % 12].charAt(0)); }))),
+          r.ops.map(function(op, k){
+            return h('div', { class:'sim-tr', title:'Operazione ' + (k + 1) + ': proposta a ' + mese(op.s) + ', rogito a ' + mese(op.rog) + ', fine lavori a ' + mese(op.fineLav) + ', vendita a ' + mese(op.ven) },
+              h('span', { class:'sim-tn' }, String(k + 1)),
+              h('span', { class:'sim-tc', style:'--k:' + fino }, r.serie.slice(0, fino).map(function(x, m){
+                var cl = m < op.s || m > op.ven ? '' : m === op.ven ? 'p-inc' : m < op.rog ? 'p-acq' : m < op.fineLav ? 'p-lav' : 'p-ven';
+                return h('i', { class:cl });
+              })));
+          })),
+        h('div', { class:'legend sim-leg' }, h('span', {}, h('i', { class:'p-acq' }), 'Dalla proposta al rogito'), h('span', {}, h('i', { class:'p-lav' }), 'Cantiere'), h('span', {}, h('i', { class:'p-ven' }), 'In vendita'), h('span', {}, h('i', { class:'p-inc' }), 'Incasso')),
+        h('div', { class:'sim-mesi sim-sotto' }, graf, info)),
+      h('p', { class:'small muted' }, 'Ogni riga è una operazione. Sotto, le barre sono le migliaia di euro degli investitori fuori in ogni mese; il puntino verde segna i mesi in cui Gusmeroli incassa.'),
       h('h4', { class:'sim-tit' }, 'Cassa di Gusmeroli'),
       h('div', { class:'sim-num' },
         num('Compensi incassati nell’anno', eur0(r.chiuse * c.gest), r.chiuse + ' operazioni × ' + eur0(c.gest) + ' (' + o.quota + '% dell’utile)', 'big oro'),
@@ -2456,7 +2507,7 @@ function simulatore(){
       h('div', { class:'sim-conto' },
         c.righe.map(function(x){ return h('div', { class:'sim-rg' }, h('span', {}, x[0]), h('span', { class:'f' }, x[1]), h('span', { class:'e' }, eur0(x[2]))); }),
         h('div', { class:'sim-rg tot' }, h('span', {}, 'Capitale dell’operazione'), h('span', { class:'f' }, ''), h('span', { class:'e' }, eur0(c.K))),
-        h('div', { class:'sim-rg' }, h('span', {}, 'Rivendita'), h('span', { class:'f' }, o.mq + ' m² × ' + eur0(o.vendMq) + '/m²'), h('span', { class:'e' }, eur0(c.ricavo))),
+        h('div', { class:'sim-rg' }, h('span', {}, 'Rivendita'), h('span', { class:'f' }, Math.round(r.o.mq) + ' m² × ' + eur0(o.vendMq) + '/m²'), h('span', { class:'e' }, eur0(c.ricavo))),
         h('div', { class:'sim-rg tot' }, h('span', {}, 'Utile'), h('span', { class:'f' }, 'ROI ' + (c.K ? pct(c.utile / c.K) : '–')), h('span', { class:'e' }, eur0(c.utile))),
         h('div', { class:'sim-rg' }, h('span', {}, 'di cui agli investitori'), h('span', { class:'f' }, (100 - o.quota) + '% dell’utile'), h('span', { class:'e' }, eur0(c.inv))),
         h('div', { class:'sim-rg' }, h('span', {}, 'di cui a Gusmeroli'), h('span', { class:'f' }, o.quota + '% dell’utile'), h('span', { class:'e' }, eur0(c.gest)))));
@@ -2473,13 +2524,28 @@ function simulatore(){
     return h('label', { class:'sim-c' }, h('span', {}, label), sel);
   }
   function gruppo(t, figli){ return h('fieldset', { class:'sim-g' }, h('legend', {}, t), figli); }
+  /* le uniche due scelte in vista: pulsanti, non numeri da scrivere */
+  function scegli(k, label, valori, testo){
+    var riga = h('div', { class:'sim-chips' }, valori.map(function(v){
+      return h('button', { type:'button', 'aria-pressed':String(Number(o[k]) === v), onclick:function(){
+        o[k] = v; salvaSim(); Array.prototype.forEach.call(riga.children, function(b, n){ b.setAttribute('aria-pressed', String(valori[n] === v)); }); disegna();
+      } }, testo(v));
+    }));
+    return h('div', { class:'sim-sc' }, h('span', { class:'l' }, label), riga);
+  }
   disegna();
   return h('div', { class:'panel sim' },
-    h('div', { class:'panel-head' }, h('h3', {}, 'Simulatore: capitale e cassa'),
+    h('div', { class:'panel-head' }, h('h3', {}, 'Il piano ' + ANNO_P + ': capitale e cassa'),
       h('button', { class:'link', type:'button', onclick:function(){ S.sim = Object.assign({}, SIM_DEF); try { localStorage.removeItem(SIM_CHIAVE); } catch (e) {} render(); } }, 'Rimetti i valori di via Friuli')),
-    h('p', { class:'small muted' }, 'Parte dal business plan di via Friuli 8 e usa le stesse formule: cambi un dato di base e imposte, agenzia, lavori e rivendita si ricalcolano. È una prova: non modifica il prospetto qui sotto.'),
-    h('div', { class:'sim-form' },
-      gruppo('Immobile e acquisto', [campo('n', 'Operazioni all’anno', { min:1, max:36, step:1 }), campo('mq', 'Superficie commerciale (m²)', { min:1, step:1 }), campo('prezzo', 'Prezzo d’acquisto (€)', { min:0, step:10000 }),
+    h('p', { class:'small muted' }, 'Ogni operazione ha le proporzioni del business plan di via Friuli 8. Scegli la taglia e quante ne fai: il resto è calcolato.'),
+    h('div', { class:'sim-scelte' },
+      scegli('taglia', 'Taglia dell’operazione', [500000, 550000, 600000, 700000], function(v){ return eur0(v); }),
+      scegli('n', 'Operazioni nell’anno', [6, 8, 10, 12], function(v){ return String(v); })),
+    esito,
+    accEl('sim-ipotesi', false, 'acc sim-ip', h('summary', {}, 'Ipotesi del calcolo'), h('div', { class:'acc-body' },
+      h('p', { class:'small muted' }, 'Sono le proporzioni del business plan di via Friuli 8, riportate alla taglia scelta. Di norma non serve toccarle.'),
+      h('div', { class:'sim-form' },
+      gruppo('Immobile e acquisto', [campo('mq', 'Superficie commerciale (m²)', { min:1, step:1 }), campo('prezzo', 'Prezzo d’acquisto (€)', { min:0, step:10000 }),
         campo('regPct', 'Imposta di registro (%)', { min:0, step:0.5 }), campo('regFisso', 'Imposte fisse (€)', { min:0, step:50 }),
         campo('agPct', 'Agenzia (% del prezzo)', { min:0, step:0.5 }), campo('agIva', 'IVA sull’agenzia (%)', { min:0, step:1 }),
         campo('notaio', 'Notaio (€)', { min:0, step:100 }), campo('tecnico', 'Tecnico e pratiche (€)', { min:0, step:100 })]),
@@ -2491,8 +2557,7 @@ function simulatore(){
       gruppo('Leve', [campo('caparra', 'Caparra versata all’acquisto (%)', { min:0, max:100, step:1 }), campo('capComp', 'Caparra incassata dal compratore (%)', { min:0, max:100, step:1 }),
         campo('mComp', 'Mesi prima del rogito in cui la incasso', { min:0, max:12, step:1 }),
         scelta('giorni', 'Pagamento dell’impresa', [[0, 'Subito'], [30, 'A 30 giorni'], [60, 'A 60 giorni'], [90, 'A 90 giorni'], [120, 'A 120 giorni']]),
-        scelta('reinvesto', 'Utili degli investitori', [['si', 'Li reinvestono'], ['no', 'Li ritirano a ogni vendita']])])),
-    esito);
+        scelta('reinvesto', 'Utili degli investitori', [['si', 'Li reinvestono'], ['no', 'Li ritirano a ogni vendita']])])))));
 }
 function vProspetto(){
   var p = contiProspetto(), cum = 0, haOps = (window.GUSMEROLI_OPERAZIONI || []).length;
@@ -3010,7 +3075,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '0a79ebccd293';
+  var V = '46247031a71e';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
