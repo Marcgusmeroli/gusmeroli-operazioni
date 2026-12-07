@@ -924,8 +924,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=81f1967dcadb"></script>
-<script src="archivio.js?v=81f1967dcadb"></script>
+<script src="config.js?v=b5441a36098e"></script>
+<script src="archivio.js?v=b5441a36098e"></script>
 <script>
 (function(){
 'use strict';
@@ -1552,12 +1552,11 @@ function vOggi(){
     h('h4', {}, ps.length > 1 ? (S.canEdit ? 'Per ciascuna società proprietaria' : 'La tua quota') + ' · ' + Math.round(qs * 100) + '% dell’operazione' : 'I numeri dell’operazione'),
     h('div', { class:'hero', role:'group', 'aria-label':'I numeri della quota' },
       h('div', { class:'hero-main' },
-        /* dove c'è la tassa sulla plusvalenza: chi investe vede in grande l'utile lordo, chi gestisce quello netto; l'altro numero sta sotto */
-        h('span', { class:'l' }, p.tassa && !S.canEdit ? 'Utile lordo' : 'Utile atteso'),
-        h('span', { class:'v' }, eur(Math.round((p.tassa && !S.canEdit ? (p.atteso + p.tassa) * (1 - q) : utileProp) * qs * 100) / 100)),
+        /* dove c'è la tassa sulla plusvalenza (oggi solo via Marco d'Oggiono): in grande l'utile lordo, sotto in piccolo il netto */
+        h('span', { class:'l' }, p.tassa ? 'Utile lordo' : 'Utile atteso'),
+        h('span', { class:'v' }, eur(Math.round((p.tassa ? (p.atteso + p.tassa) * (1 - q) : utileProp) * qs * 100) / 100)),
         h('span', { class:'n' }, (q > 0 ? 'netto del compenso di gestione · ' : '') +
-          (p.tassa ? (S.canEdit ? 'al netto della tassa sulla plusvalenza di ' + eur(p.tassa) + ' · lordo ' + eur((p.atteso + p.tassa) * (1 - q) * qs) + ' · '
-                                : 'prima della tassa sulla plusvalenza di ' + eur(p.tassa) + ' · netto ' + eur(Math.round(utileProp * qs * 100) / 100) + ' · ') : '') + scost(p.delta))),
+          (p.tassa ? 'utile netto ' + eur(Math.round(utileProp * qs * 100) / 100) + ' dopo la tassa sulla plusvalenza di ' + eur(p.tassa) + ' · ' : '') + scost(p.delta))),
       h('div', { class:'hero-side' },
         big('Rendimento sul capitale', ((p.costo ? utileProp / p.costo : 0) * 100).toLocaleString('it-IT', { minimumFractionDigits:1, maximumFractionDigits:2 }) + '%', pct(p.costo ? utileProp / p.costo * 12 / mesi : 0) + ' su base annua · in ' + mesi + ' mesi'),
         big('Capitale da impegnare', eur0(p.costo * qs), ris() && ris().conti ? null : ps.map(function(x){ return x.nome.replace(/ S\.R\.L\.$/i, '') + ' ' + eur0(c.perSoc[x.id] || 0); }).join(' · ') + ' versati'),
@@ -3091,7 +3090,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '81f1967dcadb';
+  var V = 'b5441a36098e';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
