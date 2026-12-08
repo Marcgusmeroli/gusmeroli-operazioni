@@ -924,8 +924,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=b5441a36098e"></script>
-<script src="archivio.js?v=b5441a36098e"></script>
+<script src="config.js?v=5a9670ef706f"></script>
+<script src="archivio.js?v=5a9670ef706f"></script>
 <script>
 (function(){
 'use strict';
@@ -2488,11 +2488,10 @@ function simulatore(){
     esito.replaceChildren(
       h('h4', { class:'sim-tit' }, 'Quanto guadagna Gusmeroli'),
       h('div', { class:'sim-num' },
-        num('Utile netto di Gusmeroli nel ' + ANNO_P, eur0(r.netto), 'compensi incassati, meno costi di struttura, meno imposte', 'big oro'),
+        num('Utile lordo di Gusmeroli nel ' + ANNO_P, eur0(r.lordo), 'compensi incassati, meno costi di struttura · prima delle imposte', 'big oro'),
         num('Compensi incassati nel ' + ANNO_P, eur0(r.chiuse * c.gest), r.chiuse + ' operazioni chiuse entro dicembre × ' + eur0(c.gest)),
         num('Compensi maturati', eur0(r.n * c.gest), 'dalle ' + r.n + ' operazioni avviate · ' + eur0((r.n - r.chiuse) * c.gest) + ' si incassano nel ' + (ANNO_P + 1)),
         num('Costi di struttura', '− ' + eur0(r.costiAnno), r.costiAnno ? 'dal prospetto qui sotto' : 'nessun costo inserito nel prospetto'),
-        num('Imposte stimate', '− ' + eur0(r.imposte), String(o.tasse).replace('.', ',') + '% dell’utile (IRES e IRAP)'),
         num('Compenso per operazione', eur0(c.gest), o.quota + '% dell’utile di ' + eur0(c.utile)),
         num('Primo incasso', r.primo >= 0 ? mese(r.primo) : '–', 'prima la società anticipa ' + eur0(r.bassoG) + ' di costi')),
       h('h4', { class:'sim-tit' }, 'Capitale degli investitori'),
@@ -2567,7 +2566,7 @@ function simulatore(){
         campo('notaio', 'Notaio (€)', { min:0, step:100 }), campo('tecnico', 'Tecnico e pratiche (€)', { min:0, step:100 })]),
       gruppo('Lavori e vendita', [campo('mqLav', 'Superficie da ristrutturare (m² netti)', { min:0, step:1 }), campo('lavMq', 'Ristrutturazione (€/m²)', { min:0, step:50 }),
         campo('arredo', 'Arredo e allestimento (€)', { min:0, step:500 }), campo('altri', 'Utenze, condominio, altro (€)', { min:0, step:100 }),
-        campo('quota', 'Compenso di Gusmeroli (% dell’utile)', { min:0, max:100, step:1 }), campo('tasse', 'Imposte sull’utile di Gusmeroli (%)', { min:0, max:100, step:0.1 }),
+        campo('quota', 'Compenso di Gusmeroli (% dell’utile)', { min:0, max:100, step:1 }),
         campo('ritardo', 'Ritardo imprevisto sulle vendite (mesi)', { min:0, max:12, step:1 })]),
       gruppo('Leve', [campo('caparra', 'Caparra versata all’acquisto (%)', { min:0, max:100, step:1 }), campo('capComp', 'Caparra incassata dal compratore (%)', { min:0, max:100, step:1 }),
         campo('mComp', 'Mesi prima del rogito in cui la incasso', { min:0, max:12, step:1 }),
@@ -3090,7 +3089,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'b5441a36098e';
+  var V = '5a9670ef706f';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
