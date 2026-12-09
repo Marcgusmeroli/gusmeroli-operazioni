@@ -364,9 +364,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:640px){#benvenuto{align-items:flex-end}#benvenuto .bv-dati{grid-template-columns:minmax(0,1fr);gap:8px}#benvenuto .bv-dato{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:12px 16px}#benvenuto .bv-dato .l{width:100%}#benvenuto .bv-entra{align-self:stretch;justify-content:space-between}}
 @media (prefers-reduced-motion:reduce){#benvenuto .bv-dentro > *{animation:none}}
 /* Telefono: i visori occupano tutto lo schermo, stanno sotto la tacca e hanno «Chiudi» grande e sempre raggiungibile; il titolo va su due righe invece di essere tagliato */
-@media (max-width:640px){
-  #pd,#fg,#lb{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
-  #lb[open]{display:flex;flex-direction:column}
+@media (max-width:640px),(pointer:coarse) and (max-height:520px){
+  dialog#pd,dialog#fg,dialog#lb{width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
+  dialog#lb[open]{display:flex;flex-direction:column}
   #pd .pd-bar,#fg .fg-bar,#lb .lb-bar{flex-wrap:wrap;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
   #pd .pd-tit,#fg .fg-tit,#lb .lb-tit{flex:1 1 calc(100% - 124px);white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.25;align-self:center}
   #lb .lb-tit small{display:block;margin:2px 0 0}
@@ -378,10 +378,24 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   dialog #lb-dl.pd-btn{flex:1 1 100%}
   #pd .pd-corpo{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   #fg .fg-fogli{padding-bottom:env(safe-area-inset-bottom,0px)}
-  #lb .lb-scena{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 0 calc(12px + env(safe-area-inset-bottom,0px))}
-  #lb img{max-height:100%;max-width:100%}
+  dialog#lb .lb-scena{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 0 calc(12px + env(safe-area-inset-bottom,0px))}
+  dialog#lb img{max-height:100%;max-width:100%;margin:0;object-fit:contain}
   #lb .lb-freccia{width:44px;height:44px}
 }
+/* Telefono in orizzontale: barra su una riga sola, per lasciare spazio a foto e documenti */
+@media (pointer:coarse) and (max-height:520px) and (min-width:641px){
+  #pd .pd-bar,#fg .fg-bar,#lb .lb-bar{flex-wrap:nowrap;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px}
+  #pd .pd-tit,#fg .fg-tit,#lb .lb-tit{flex:1 1 0;-webkit-line-clamp:1}
+  dialog #pd-close.pd-btn,dialog #fg-close.fg-btn,dialog #lb-close.pd-btn{order:3}
+  dialog #pd-dl.pd-btn,dialog #fg-dl.fg-btn,dialog #lb-dl.pd-btn{flex:none}
+}
+/* Dentro i visori il pizzico non ingrandisce la pagina intera (la barra con «Chiudi» finirebbe fuori dallo schermo): le foto si ingrandiscono dentro il loro riquadro */
+#pd,#fg,#lb{touch-action:pan-x pan-y}
+#lb .lb-bar{position:relative;z-index:3;background:var(--band)}
+#lb .lb-scena{overflow:hidden;touch-action:none}
+#lb .lb-freccia{z-index:2}
+#lb.zoom .lb-freccia{display:none}
+#lb img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;will-change:transform}
 .sim-esito{display:flex;flex-direction:column;gap:12px;margin:10px 0 14px}
 .sim-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .sim-num > div{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);min-width:0}
@@ -924,8 +938,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=5a9670ef706f"></script>
-<script src="archivio.js?v=5a9670ef706f"></script>
+<script src="config.js?v=03e7f1b2f250"></script>
+<script src="archivio.js?v=03e7f1b2f250"></script>
 <script>
 (function(){
 'use strict';
@@ -2722,6 +2736,7 @@ $('#pd').addEventListener('close', function(){ PD.n++; chiudiPdf(); $('#pd-corpo
 var LB = { lista:[], i:0 };
 function lbMostra(){
   var x = LB.lista[LB.i] || {}, piu = LB.lista.length > 1;
+  if (typeof lbAzzera === 'function') lbAzzera();
   $('#lb-img').src = blob(x.id); $('#lb-img').alt = x.titolo || '';
   $('#lb-dl').href = urlScarica(blob(x.id), x.titolo || 'immagine');
   var t = $('#lb-tit'); t.textContent = x.titolo || '';
@@ -2738,9 +2753,52 @@ $('#lb-prec').addEventListener('click', function(){ lbPasso(-1); });
 $('#lb-succ').addEventListener('click', function(){ lbPasso(1); });
 $('#lb').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('#lb').addEventListener('keydown', function(e){ if (e.key === 'ArrowLeft') lbPasso(-1); if (e.key === 'ArrowRight') lbPasso(1); });
-(function(){ var x0 = null;
-  $('#lb').addEventListener('touchstart', function(e){ x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive:true });
-  $('#lb').addEventListener('touchend', function(e){ if (x0 == null) return; var d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 50) lbPasso(d < 0 ? 1 : -1); }, { passive:true });
+/* gesti sulle foto: pizzico o doppio tocco per ingrandire, trascinare per spostarsi, strisciata per cambiare foto, tocco sul fondo per chiudere */
+var lbAzzera = (function(){
+  var sc = $('#lb .lb-scena'), img = $('#lb-img'), Z = { s:1, x:0, y:0 }, pin = null, pan = null, giu = null, ultimo = 0;
+  function metti(morbido){
+    img.style.transition = morbido ? 'transform .2s' : 'none';
+    img.style.transform = Z.s > 1 ? 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.s + ')' : '';
+    $('#lb').classList.toggle('zoom', Z.s > 1);
+  }
+  function limiti(){
+    var w = img.offsetWidth * (Z.s - 1) / 2, a = img.offsetHeight * (Z.s - 1) / 2;
+    Z.x = Math.max(-w, Math.min(w, Z.x)); Z.y = Math.max(-a, Math.min(a, Z.y));
+  }
+  function azzera(morbido){ Z = { s:1, x:0, y:0 }; metti(morbido); }
+  function dist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+  sc.addEventListener('touchstart', function(e){
+    if (e.touches.length === 2) { pin = { d:dist(e.touches), s:Z.s }; pan = null; giu = null; }
+    else if (e.touches.length === 1) {
+      var t = e.touches[0]; giu = { x:t.clientX, y:t.clientY, su:e.target };
+      pan = Z.s > 1 ? { x:t.clientX - Z.x, y:t.clientY - Z.y } : null;
+    }
+  }, { passive:true });
+  sc.addEventListener('touchmove', function(e){
+    if (pin && e.touches.length === 2) { e.preventDefault(); Z.s = Math.max(1, Math.min(5, pin.s * dist(e.touches) / pin.d)); limiti(); metti(); }
+    else if (pan && e.touches.length === 1) { e.preventDefault(); Z.x = e.touches[0].clientX - pan.x; Z.y = e.touches[0].clientY - pan.y; limiti(); metti(); }
+  }, { passive:false });
+  sc.addEventListener('touchend', function(e){
+    if (pin) { if (e.touches.length < 2) { pin = null; pan = null; giu = null; if (Z.s < 1.08) azzera(true); } return; }
+    if (!giu) return;
+    var t = e.changedTouches[0], dx = t.clientX - giu.x, dy = t.clientY - giu.y, fermo = Math.abs(dx) < 10 && Math.abs(dy) < 10, su = giu.su; giu = null; pan = null;
+    if (fermo && su === img) {
+      var ora = Date.now();
+      if (ora - ultimo < 320) { ultimo = 0; if (Z.s > 1) azzera(true); else { Z.s = 2.5; limiti(); metti(true); } } else ultimo = ora;
+      return;
+    }
+    if (Z.s === 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) lbPasso(dx < 0 ? 1 : -1);
+  }, { passive:true });
+  sc.addEventListener('click', function(e){ if (e.target === sc) $('#lb').close(); });
+  return azzera;
+})();
+/* PDF: il pizzico ingrandisce o rimpicciolisce come i tasti + e − */
+(function(){
+  var corpo = $('#pd-corpo'), d0 = 0, d1 = 0;
+  function dist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+  corpo.addEventListener('touchstart', function(e){ d0 = e.touches.length === 2 ? dist(e.touches) : 0; d1 = d0; }, { passive:true });
+  corpo.addEventListener('touchmove', function(e){ if (d0 && e.touches.length === 2) d1 = dist(e.touches); }, { passive:true });
+  corpo.addEventListener('touchend', function(){ if (!d0) return; var r = d1 / d0; d0 = 0; if (r > 1.25) zoomPdf(1.4); else if (r < 0.8) zoomPdf(1 / 1.4); }, { passive:true });
 })();
 $('#lb-close').addEventListener('click', function(){ $('#lb').close(); });
 $('#lb').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
@@ -3089,7 +3147,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '5a9670ef706f';
+  var V = '03e7f1b2f250';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
