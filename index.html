@@ -938,8 +938,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=03e7f1b2f250"></script>
-<script src="archivio.js?v=03e7f1b2f250"></script>
+<script src="config.js?v=59a1477a2a36"></script>
+<script src="archivio.js?v=59a1477a2a36"></script>
 <script>
 (function(){
 'use strict';
@@ -3147,7 +3147,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '03e7f1b2f250';
+  var V = '59a1477a2a36';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
