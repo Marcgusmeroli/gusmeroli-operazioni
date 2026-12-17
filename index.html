@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0B0B0B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -284,8 +284,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #fg .fg-bar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;background:#107C41;color:#fff}
 #fg .fg-tit{flex:1;min-width:0;font:600 15px/1.2 -apple-system,"Segoe UI",Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fg .fg-btn{display:inline-flex;align-items:center;height:34px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font:500 13px/1 -apple-system,"Segoe UI",Arial,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+#fg .fg-z{width:34px;padding:0;justify-content:center;font-size:19px}
+#fg .fg-z:disabled{opacity:.4;cursor:default}
 #fg .fg-btn:hover{background:#fff;color:#107C41;transform:translateY(-1px)}
 #fg .fg-corpo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0;background:#fff}
+#fg .fg-scala{position:relative}
+@media (max-width:640px),(pointer:coarse){#fg .fg-scala{overflow:hidden}}
 #fg .fg-msg{padding:40px 20px;text-align:center;color:#555;font:14px/1.4 -apple-system,"Segoe UI",Arial,sans-serif}
 #fg .fg-fogli{display:flex;gap:2px;padding:0 10px;overflow-x:auto;background:#F3F3F3;border-top:1px solid #C8C8C8;min-height:34px}
 #fg .fg-fogli button{flex:none;height:34px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:#444;font:13px/1 -apple-system,"Segoe UI",Arial,sans-serif;cursor:pointer;border-radius:0}
@@ -364,16 +368,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:640px){#benvenuto{align-items:flex-end}#benvenuto .bv-dati{grid-template-columns:minmax(0,1fr);gap:8px}#benvenuto .bv-dato{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:12px 16px}#benvenuto .bv-dato .l{width:100%}#benvenuto .bv-entra{align-self:stretch;justify-content:space-between}}
 @media (prefers-reduced-motion:reduce){#benvenuto .bv-dentro > *{animation:none}}
 /* Telefono: i visori occupano tutto lo schermo, stanno sotto la tacca e hanno «Chiudi» grande e sempre raggiungibile; il titolo va su due righe invece di essere tagliato */
-@media (max-width:640px),(pointer:coarse) and (max-height:520px){
-  dialog#pd,dialog#fg,dialog#lb{width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iPhone: niente testo ingrandito da solo, nei fogli Excel usciva enorme */
+@media (max-width:640px),(pointer:coarse){
+  html{touch-action:pan-x pan-y}   /* la pagina intera non si ingrandisce: «Chiudi» non può finire fuori dallo schermo */
+  #pd::backdrop,#fg::backdrop,#lb::backdrop,body.vetro dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.75)}
+  dialog#pd,dialog#fg,dialog#lb{position:fixed;inset:0;z-index:1000;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0}
   dialog#lb[open]{display:flex;flex-direction:column}
   #pd .pd-bar,#fg .fg-bar,#lb .lb-bar{flex-wrap:wrap;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
   #pd .pd-tit,#fg .fg-tit,#lb .lb-tit{flex:1 1 calc(100% - 124px);white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.25;align-self:center}
   #lb .lb-tit small{display:block;margin:2px 0 0}
   dialog #pd-close.pd-btn,dialog #fg-close.fg-btn,dialog #lb-close.pd-btn{order:1;flex:none;height:44px;padding:0 20px;font-size:16px;background:#C9A96A;color:#141414;border-color:transparent;font-weight:600}
   dialog #fg-close.fg-btn{background:#fff;color:#107C41}
-  dialog #pd-meno.pd-btn,dialog #pd-piu.pd-btn,dialog #pd-dl.pd-btn,dialog #fg-dl.fg-btn,dialog #lb-dl.pd-btn{order:2;height:44px;font-size:16px;justify-content:center}
-  dialog #pd-meno.pd-btn,dialog #pd-piu.pd-btn{flex:0 0 64px;width:auto;font-size:24px}
+  dialog #pd-meno.pd-btn,dialog #pd-piu.pd-btn,dialog #fg-meno.fg-btn,dialog #fg-piu.fg-btn,dialog #pd-dl.pd-btn,dialog #fg-dl.fg-btn,dialog #lb-dl.pd-btn{order:2;height:44px;font-size:16px;justify-content:center}
+  dialog #pd-meno.pd-btn,dialog #pd-piu.pd-btn,dialog #fg-meno.fg-btn,dialog #fg-piu.fg-btn{flex:0 0 64px;padding:0;width:auto;font-size:24px}
   dialog #pd-dl.pd-btn,dialog #fg-dl.fg-btn{flex:1 1 0}
   dialog #lb-dl.pd-btn{flex:1 1 100%}
   #pd .pd-corpo{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -382,8 +389,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   dialog#lb img{max-height:100%;max-width:100%;margin:0;object-fit:contain}
   #lb .lb-freccia{width:44px;height:44px}
 }
-/* Telefono in orizzontale: barra su una riga sola, per lasciare spazio a foto e documenti */
-@media (pointer:coarse) and (max-height:520px) and (min-width:641px){
+/* Mentre un documento è aperto sul telefono, la pagina dietro è spenta: nessuna velatura, niente che scorre sotto */
+html.in-visore,html.in-visore body{overflow:hidden}
+html.in-visore body > *:not(dialog){visibility:hidden!important}
+html.in-visore body::before{display:none!important}
+/* Telefono in orizzontale e tablet: barra su una riga sola, per lasciare spazio a foto e documenti */
+@media (pointer:coarse) and (min-width:641px){
   #pd .pd-bar,#fg .fg-bar,#lb .lb-bar{flex-wrap:nowrap;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px}
   #pd .pd-tit,#fg .fg-tit,#lb .lb-tit{flex:1 1 0;-webkit-line-clamp:1}
   dialog #pd-close.pd-btn,dialog #fg-close.fg-btn,dialog #lb-close.pd-btn{order:3}
@@ -933,13 +944,13 @@ body.vetro .task:last-child{border-bottom:0}
 </div>
 
 <dialog id="dlg"></dialog>
-<dialog id="fg"><div class="fg-bar"><div class="fg-tit" id="fg-tit"></div><a class="fg-btn" id="fg-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="fg-btn" id="fg-close" type="button">Chiudi</button></div><div class="fg-corpo" id="fg-corpo"></div><div class="fg-fogli" id="fg-fogli"></div></dialog>
+<dialog id="fg"><div class="fg-bar"><div class="fg-tit" id="fg-tit"></div><button class="fg-btn fg-z" id="fg-meno" type="button" aria-label="Rimpicciolisci">−</button><button class="fg-btn fg-z" id="fg-piu" type="button" aria-label="Ingrandisci">+</button><a class="fg-btn" id="fg-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="fg-btn" id="fg-close" type="button">Chiudi</button></div><div class="fg-corpo" id="fg-corpo"></div><div class="fg-fogli" id="fg-fogli"></div></dialog>
 <dialog id="pd"><div class="pd-bar"><div class="pd-tit" id="pd-tit"></div><button class="pd-btn pd-z" id="pd-meno" type="button" aria-label="Rimpicciolisci">−</button><button class="pd-btn pd-z" id="pd-piu" type="button" aria-label="Ingrandisci">+</button><a class="pd-btn" id="pd-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="pd-close" type="button">Chiudi</button></div><div class="pd-corpo" id="pd-corpo"></div></dialog>
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=59a1477a2a36"></script>
-<script src="archivio.js?v=59a1477a2a36"></script>
+<script src="config.js?v=657a92375ce9"></script>
+<script src="archivio.js?v=657a92375ce9"></script>
 <script>
 (function(){
 'use strict';
@@ -2651,6 +2662,43 @@ function urlScarica(url, nome){
   if (est && !new RegExp('\\.' + est + '$', 'i').test(nome)) nome += '.' + est;
   return url + (url.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent(nome);
 }
+/* Apertura dei visori. Al computer sono finestre sopra la pagina; sul telefono coprono tutto lo schermo e la pagina dietro
+   si spegne, invece di essere sfocata: su iPhone la sfocatura poteva restare sullo schermo e coprire «Chiudi». */
+var TOCCO = window.matchMedia('(max-width:640px),(pointer:coarse)'), visoreY = 0;
+function visoriAperti(){ return ['#pd', '#fg', '#lb'].filter(function(q){ return $(q).open; }); }
+function apriVisore(d){
+  if (d.open) return;
+  if (!TOCCO.matches || $('#dlg').open) { d.showModal(); return; }
+  if (!document.documentElement.classList.contains('in-visore')) visoreY = window.scrollY;
+  document.documentElement.classList.add('in-visore');
+  d.show();
+}
+['#pd', '#fg', '#lb'].forEach(function(q){
+  $(q).addEventListener('close', function(){
+    if (visoriAperti().length || !document.documentElement.classList.contains('in-visore')) return;
+    document.documentElement.classList.remove('in-visore'); window.scrollTo(0, visoreY);
+  });
+});
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') visoriAperti().forEach(function(q){ $(q).close(); }); });
+/* due dita: ingrandisce il documento dentro il suo riquadro, tenendo fermo il punto tra le dita */
+function zoomSu(corpo, z0, z1, x, y, scrivi){
+  var px = (corpo.scrollLeft + x) / z0, py = (corpo.scrollTop + y) / z0;
+  scrivi(z1); corpo.scrollLeft = px * z1 - x; corpo.scrollTop = py * z1 - y;
+}
+function pizzico(corpo, leggi, scrivi, max){
+  var g = null, att = false;
+  function dist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
+  corpo.addEventListener('touchstart', function(e){ g = e.touches.length === 2 ? { d:dist(e.touches), z:leggi() } : null; }, { passive:true });
+  corpo.addEventListener('touchmove', function(e){
+    if (!g || e.touches.length !== 2) return;
+    e.preventDefault();
+    var r = corpo.getBoundingClientRect(), x = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, y = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+    g.n = Math.max(1, Math.min(max, g.z * dist(e.touches) / g.d));
+    if (att) return; att = true;
+    requestAnimationFrame(function(){ att = false; if (g && g.n && g.n !== leggi()) zoomSu(corpo, leggi(), g.n, x, y, scrivi); });
+  }, { passive:false });
+  corpo.addEventListener('touchend', function(e){ if (e.touches.length < 2) g = null; }, { passive:true });
+}
 /* visore dei PDF: le pagine si leggono dentro l'app, senza uscire e senza bisogno di Drive */
 var PDF_JS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDF_W = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 var PD = { doc:null, oss:null, n:0, zoom:1, url:'', titolo:'' };
@@ -2658,16 +2706,16 @@ function chiudiPdf(){
   if (PD.oss) { PD.oss.disconnect(); PD.oss = null; }
   if (PD.doc) { try { PD.doc.destroy(); } catch (e) {} PD.doc = null; }
 }
-function apriPdf(url, titolo, tieniZoom){
+function apriPdf(url, titolo){
   var corpo = $('#pd-corpo'), giro = ++PD.n;
   chiudiPdf();
-  if (!tieniZoom) PD.zoom = 1;
+  PD.zoom = 1; PD.imposta = null;
   PD.url = url; PD.titolo = titolo;
-  $('#pd-meno').disabled = PD.zoom <= 1; $('#pd-piu').disabled = PD.zoom >= 4;
+  $('#pd-meno').disabled = true; $('#pd-piu').disabled = false;
   $('#pd-tit').textContent = titolo || 'Documento';
   $('#pd-dl').href = urlScarica(url, titolo || 'documento');
   corpo.replaceChildren(h('p', { class:'pd-msg' }, 'Apro il documento…'));
-  if (!$('#pd').open) $('#pd').showModal();
+  apriVisore($('#pd'));
   caricaScript(PDF_JS, 'pdfjsLib').then(function(){
     pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_W;
     return pdfjsLib.getDocument({ url:url }).promise;
@@ -2689,31 +2737,39 @@ function apriPdf(url, titolo, tieniZoom){
     function presto(){ if (!atteso) { atteso = true; setTimeout(guarda, 60); } }
     corpo.addEventListener('scroll', presto, { passive:true });
     PD.oss = { disconnect:function(){ corpo.removeEventListener('scroll', presto); } };
+    function misure(){ larg = Math.max(240, corpo.clientWidth - 16); alto = Math.max(240, corpo.clientHeight - 20); }
+    PD.imposta = function(z){
+      PD.zoom = z; $('#pd-meno').disabled = z <= 1; $('#pd-piu').disabled = z >= 5;
+      Array.prototype.forEach.call(corpo.children, function(b){ if (b._misura) b._misura(); }); presto();
+    };
+    PD.rifai = function(){ misure(); PD.imposta(PD.zoom); };
     var catena = Promise.resolve();
     function pagina(i){
       return doc.getPage(i).then(function(pag){
         if (giro !== PD.n) return;
-        var base = pag.getViewport({ scale:1 }), sc = Math.min(larg / base.width, alto / base.height) * PD.zoom, vp = pag.getViewport({ scale:sc });
-        var punti = Math.sqrt(16000000 / (base.width * base.height)), dprQui = Math.max(1, Math.min(dpr, punti / sc));   /* tetto alla grandezza del disegno, per i telefoni */
-        var box = h('div', { class:'pd-pag', style:'width:' + Math.round(vp.width) + 'px;height:' + Math.round(vp.height) + 'px' }), lavoro = null, fatto = false;
+        var base = pag.getViewport({ scale:1 }), tetto = TOCCO.matches ? 8000000 : 16000000;   /* tetto alla grandezza del disegno: oltre, l'iPhone lascia la pagina vuota */
+        var box = h('div', { class:'pd-pag' }), lavoro = null, sc = 1, fatto = 0;
+        box._misura = function(){ sc = Math.min(larg / base.width, alto / base.height) * PD.zoom; box.style.width = Math.round(base.width * sc) + 'px'; box.style.height = Math.round(base.height * sc) + 'px'; };
+        box._misura();
         box._disegna = function(){
-          if (fatto || lavoro) return;
-          var cv = document.createElement('canvas'), v2 = pag.getViewport({ scale:sc * dprQui });
-          cv.width = Math.floor(v2.width); cv.height = Math.floor(v2.height); box.insertBefore(cv, box.firstChild);
+          if (lavoro || fatto === sc) return;
+          var mia = sc, punti = Math.sqrt(tetto / (base.width * base.height)), v2 = pag.getViewport({ scale:Math.min(mia * dpr, punti) });
+          var cv = document.createElement('canvas'); cv.width = Math.floor(v2.width); cv.height = Math.floor(v2.height);
           var l = lavoro = pag.render({ canvasContext:cv.getContext('2d'), viewport:v2 });
-          l.promise.then(function(){ if (lavoro === l) { fatto = true; lavoro = null; } }, function(){ if (lavoro === l) lavoro = null; });
+          l.promise.then(function(){
+            if (lavoro !== l) return;
+            lavoro = null; fatto = mia; togli(); box.insertBefore(cv, box.firstChild);
+            if (mia !== sc) presto();
+          }, function(){ if (lavoro === l) lavoro = null; });
         };
-        box._libera = function(){
-          if (lavoro) { try { lavoro.cancel(); } catch (e) {} lavoro = null; }
-          var cv = box.querySelector('canvas'); if (cv) { cv.width = 0; cv.height = 0; cv.remove(); }
-          fatto = false;
-        };
+        function togli(){ var v = box.querySelector('canvas'); if (v) { v.width = 0; v.height = 0; v.remove(); } }
+        box._libera = function(){ if (lavoro) { try { lavoro.cancel(); } catch (e) {} lavoro = null; } togli(); fatto = 0; };
         pag.getAnnotations().then(function(an){
           an.forEach(function(a){
             if (a.subtype !== 'Link' || !a.url || !/^https?:/i.test(a.url)) return;
-            var r = vp.convertToViewportRectangle(a.rect), x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]);
+            var r = base.convertToViewportRectangle(a.rect), x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]);
             box.appendChild(h('a', { class:'pd-link', 'data-scarica':true, href:a.url, target:'_blank', rel:'noopener', 'aria-label':'Apri il collegamento',
-              style:'left:' + x + 'px;top:' + y + 'px;width:' + Math.abs(r[2] - r[0]) + 'px;height:' + Math.abs(r[3] - r[1]) + 'px' }));
+              style:'left:' + x / base.width * 100 + '%;top:' + y / base.height * 100 + '%;width:' + Math.abs(r[2] - r[0]) / base.width * 100 + '%;height:' + Math.abs(r[3] - r[1]) / base.height * 100 + '%' }));
           });
         }, function(){});
         corpo.appendChild(box); presto();
@@ -2727,11 +2783,11 @@ function apriPdf(url, titolo, tieniZoom){
   });
 }
 $('#pd-close').addEventListener('click', function(){ $('#pd').close(); });
-function zoomPdf(f){ var z = Math.max(1, Math.min(4, PD.zoom * f)); if (z === PD.zoom || !PD.url) return; PD.zoom = z; apriPdf(PD.url, PD.titolo, true); }
+function zoomPdf(f){ var c = $('#pd-corpo'), z = Math.max(1, Math.min(5, PD.zoom * f)); if (!PD.imposta || z === PD.zoom) return; zoomSu(c, PD.zoom, z, c.clientWidth / 2, c.clientHeight / 3, PD.imposta); }
 $('#pd-piu').addEventListener('click', function(){ zoomPdf(1.4); });
 $('#pd-meno').addEventListener('click', function(){ zoomPdf(1 / 1.4); });
 $('#pd').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
-$('#pd').addEventListener('close', function(){ PD.n++; chiudiPdf(); $('#pd-corpo').replaceChildren(); });
+$('#pd').addEventListener('close', function(){ if ($('#pd').open) return; PD.n++; PD.imposta = PD.rifai = null; chiudiPdf(); $('#pd-corpo').replaceChildren(); });
 /* visore delle immagini: titolo, e frecce per scorrere le altre immagini della stessa cartella */
 var LB = { lista:[], i:0 };
 function lbMostra(){
@@ -2747,7 +2803,7 @@ function lbPasso(d){ if (LB.lista.length < 2) return; LB.i = (LB.i + d + LB.list
 function lightbox(id, lista, titolo){
   LB.lista = lista && lista.length ? lista : [{ id:id, titolo:titolo || '' }];
   LB.i = Math.max(0, LB.lista.map(function(x){ return x.id; }).indexOf(id));
-  lbMostra(); if (!$('#lb').open) $('#lb').showModal();
+  lbMostra(); apriVisore($('#lb'));
 }
 $('#lb-prec').addEventListener('click', function(){ lbPasso(-1); });
 $('#lb-succ').addEventListener('click', function(){ lbPasso(1); });
@@ -2792,14 +2848,7 @@ var lbAzzera = (function(){
   sc.addEventListener('click', function(e){ if (e.target === sc) $('#lb').close(); });
   return azzera;
 })();
-/* PDF: il pizzico ingrandisce o rimpicciolisce come i tasti + e − */
-(function(){
-  var corpo = $('#pd-corpo'), d0 = 0, d1 = 0;
-  function dist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1; }
-  corpo.addEventListener('touchstart', function(e){ d0 = e.touches.length === 2 ? dist(e.touches) : 0; d1 = d0; }, { passive:true });
-  corpo.addEventListener('touchmove', function(e){ if (d0 && e.touches.length === 2) d1 = dist(e.touches); }, { passive:true });
-  corpo.addEventListener('touchend', function(){ if (!d0) return; var r = d1 / d0; d0 = 0; if (r > 1.25) zoomPdf(1.4); else if (r < 0.8) zoomPdf(1 / 1.4); }, { passive:true });
-})();
+pizzico($('#pd-corpo'), function(){ return PD.zoom; }, function(z){ if (PD.imposta) PD.imposta(z); }, 5);
 $('#lb-close').addEventListener('click', function(){ $('#lb').close(); });
 $('#lb').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.close(); });
 /* ---------- fogli Excel: si aprono dentro la pagina, con l'aspetto che hanno in Excel ---------- */
@@ -2927,15 +2976,16 @@ function modelloSemplice(ws){
     larg:function(c){ var k = cols[c - 1]; return k && k.hidden ? 0 : Math.round(k && k.wpx ? k.wpx : k && k.wch ? k.wch * 7 + 5 : 64); },
     alt:function(){ return 20; } };
 }
-function disegnaFoglio(M){
-  var nR = Math.min(M.nR, 1500), nC = Math.min(M.nC, 80), G = [], r, c, k, ultR = 0, ultC = 0;
-  for (r = 1; r <= nR; r++) { G[r] = []; for (c = 1; c <= nC; c++) { k = G[r][c] = M.cella(r, c); if (k && (k.testo !== '' || k.fondo || k.su || k.giu || k.sx || k.dx)) { if (r > ultR) ultR = r; if (c > ultC) ultC = c; } } }
+function disegnaFoglio(M, stretto){
+  var nR = Math.min(M.nR, 1500), nC = Math.min(M.nC, 80), G = [], r, c, k, ultR = 0, ultC = 0, priR = 1e9, priC = 1e9;
+  for (r = 1; r <= nR; r++) { G[r] = []; for (c = 1; c <= nC; c++) { k = G[r][c] = M.cella(r, c); if (k && (k.testo !== '' || (k.fondo && !(stretto && /^#f{6}$/i.test(k.fondo))) || k.su || k.giu || k.sx || k.dx)) { if (r > ultR) ultR = r; if (c > ultC) ultC = c; if (r < priR) priR = r; if (c < priC) priC = c; } } }
   if (!ultR) return h('p', { class:'fg-msg' }, 'Questo foglio è vuoto.');
-  var finR = Math.max(ultR + 4, 24), finC = Math.max(ultC + 2, 10);
+  var finR = stretto ? ultR : Math.max(ultR + 4, 24), finC = stretto ? ultC : Math.max(ultC + 2, 10);   /* sul telefono solo la parte scritta, senza righe e colonne vuote */
   function g(r, c){ return (G[r] || [])[c] || null; }
   var W = [], H = [], inizio = {}, coperte = {};
   for (c = 1; c <= finC; c++) W[c] = c <= M.nC ? M.larg(c) : 64;
   for (r = 1; r <= finR; r++) H[r] = r <= M.nR ? M.alt(r) : 20;
+  if (stretto) { for (c = 1; c < priC; c++) W[c] = 0; for (r = 1; r < priR; r++) H[r] = 0; }
   M.merges.forEach(function(m){
     if (m.t > finR || m.l > finC) return;
     inizio[m.t + ':' + m.l] = m;
@@ -2947,20 +2997,20 @@ function disegnaFoglio(M){
     var f = (a && a.fondo) || (b && b.fondo);
     return f ? '1px solid ' + f : GR;
   }
-  var t = document.createElement('table'), cg = document.createElement('colgroup'), tot = 42, x;
+  var t = document.createElement('table'), cg = document.createElement('colgroup'), tot = stretto ? 0 : 42, x;
   t.className = 'xl';
-  x = document.createElement('col'); x.style.width = '42px'; cg.appendChild(x);
+  if (!stretto) { x = document.createElement('col'); x.style.width = '42px'; cg.appendChild(x); }
   for (c = 1; c <= finC; c++) if (W[c]) { x = document.createElement('col'); x.style.width = W[c] + 'px'; cg.appendChild(x); tot += W[c]; }
   t.appendChild(cg); t.style.width = tot + 'px';
   var th = document.createElement('thead'), tr = document.createElement('tr');
   tr.appendChild(document.createElement('th'));
   for (c = 1; c <= finC; c++) if (W[c]) { x = document.createElement('th'); x.textContent = xlLettera(c); tr.appendChild(x); }
-  th.appendChild(tr); t.appendChild(th);
+  if (!stretto) { th.appendChild(tr); t.appendChild(th); }
   var tb = document.createElement('tbody');
   for (r = 1; r <= finR; r++) {
     if (!H[r]) continue;
     tr = document.createElement('tr'); tr.style.height = H[r] + 'px';
-    x = document.createElement('th'); x.textContent = r; tr.appendChild(x);
+    if (!stretto) { x = document.createElement('th'); x.textContent = r; tr.appendChild(x); }
     for (c = 1; c <= finC; c++) {
       if (!W[c] || coperte[r + ':' + c]) continue;
       k = g(r, c);
@@ -2996,28 +3046,59 @@ function disegnaFoglio(M){
   }
   t.appendChild(tb);
   /* i numeri non si tagliano: se una colonna è stretta per il carattere di questo schermo, la allargo quanto basta */
+  /* misuro il testo vero: Safari non dice quando una casella taglia il contenuto */
+  function largTesto(td){ var g = document.createRange(); g.selectNodeContents(td); return g.getBoundingClientRect().width; }
   t.adatta = function(){
-    var serve = {}, cols = {}, i = 1, c;
+    var serve = {}, cols = {}, i = stretto ? 0 : 1, c;
     for (c = 1; c <= finC; c++) if (W[c]) cols[c] = cg.children[i++];
     Array.prototype.forEach.call(t.querySelectorAll('td[data-c]'), function(td){
-      var d = td.scrollWidth - td.clientWidth, c = td.getAttribute('data-c');
+      var d = Math.ceil(largTesto(td)) + 7 - td.offsetWidth, c = td.getAttribute('data-c');
       if (d > 0 && d > (serve[c] || 0)) serve[c] = d;
     });
     Object.keys(serve).forEach(function(c){ var d = serve[c] + 2; W[c] += d; tot += d; cols[c].style.width = W[c] + 'px'; });
-    t.style.width = tot + 'px';
+    t.style.width = tot + 'px'; t.larga = tot;
+    if (stretto) Array.prototype.forEach.call(t.querySelectorAll('td'), function(td){ if (td.style.overflow === 'visible') t.larga = Math.max(t.larga, td.offsetLeft + Math.ceil(largTesto(td)) + 6); });
   };
   return t;
 }
+/* misura del foglio: sul telefono all'apertura ci sta tutto in larghezza, poi si ingrandisce con + o con due dita */
+var FG = { tab:null, base:1, zoom:1 };
+function fgMin(){ return TOCCO.matches ? 1 : .4; }
+function fgImposta(z){
+  FG.zoom = z;
+  if (FG.tab && TOCCO.matches) {   /* scala geometrica e non «zoom»: sotto i 9 punti Safari terrebbe il testo grande e taglierebbe gli importi */
+    var k = FG.base * z, st = FG.tab.style, box = FG.tab.parentNode;
+    st.zoom = ''; st.setProperty('transform', 'scale(' + k + ')', 'important'); st.setProperty('transform-origin', '0 0', 'important');
+    box.style.width = Math.floor(FG.tab.larga * k) + 'px'; box.style.height = Math.ceil(FG.tab.offsetHeight * k) + 'px';
+  } else if (FG.tab) { FG.tab.style.transform = ''; FG.tab.style.zoom = z; FG.tab.parentNode.style.width = FG.tab.parentNode.style.height = ''; }
+  $('#fg-meno').disabled = !FG.tab || z <= fgMin(); $('#fg-piu').disabled = !FG.tab || z >= 5;
+}
+function fgAdatta(){ FG.base = TOCCO.matches && FG.tab && FG.tab.larga ? Math.min(1, $('#fg-corpo').clientWidth / (FG.tab.larga + 2)) : 1; fgImposta(1); }
+function zoomFoglio(f){ var c = $('#fg-corpo'), z = Math.max(fgMin(), Math.min(5, FG.zoom * f)); if (FG.tab && z !== FG.zoom) zoomSu(c, FG.zoom, z, TOCCO.matches ? c.clientWidth / 2 : 0, 0, fgImposta); }
+$('#fg-piu').addEventListener('click', function(){ zoomFoglio(1.4); });
+$('#fg-meno').addEventListener('click', function(){ zoomFoglio(1 / 1.4); });
+pizzico($('#fg-corpo'), function(){ return FG.zoom; }, fgImposta, 5);
+/* telefono girato: rimisuro quello che è aperto */
+(function(){ var t = 0, w = window.innerWidth; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(function(){ if (window.innerWidth === w) return; w = window.innerWidth; if ($('#fg').open && TOCCO.matches) fgAdatta(); if ($('#pd').open && PD.rifai) PD.rifai(); }, 200); }); })();
+/* alcuni fogli col logo dentro fanno inciampare il lettore e perderebbero colori e bordi: li rileggo senza le immagini */
+function senzaDisegni(buf){
+  return caricaScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip').then(function(){ return JSZip.loadAsync(buf.slice(0)); }).then(function(z){
+    return Promise.all(Object.keys(z.files).filter(function(n){ return /^xl\/worksheets\/(_rels\/)?[^\/]+\.(xml|rels)$/.test(n); }).map(function(n){
+      return z.file(n).async('string').then(function(t){ z.file(n, t.replace(/<drawing\b[^>]*\/>/g, '').replace(/<Relationship\b[^>]*\/drawing"[^>]*\/>/g, '')); });
+    })).then(function(){ Object.keys(z.files).forEach(function(n){ if (/^xl\/drawings\//.test(n)) z.remove(n); }); return z.generateAsync({ type:'arraybuffer' }); });
+  });
+}
 function apriFoglio(url, titolo){
+  FG.tab = null; fgImposta(1);
   var corpo = $('#fg-corpo'), fogli = $('#fg-fogli');
   $('#fg-tit').textContent = titolo || 'Foglio di calcolo';
   $('#fg-dl').href = urlScarica(url, titolo || 'foglio');
   fogli.replaceChildren(); corpo.replaceChildren(h('p', { class:'fg-msg' }, 'Apro il foglio…'));
-  if (!$('#fg').open) $('#fg').showModal();
+  apriVisore($('#fg'));
   function mostra(lista){
     function vedi(o){
       Array.prototype.forEach.call(fogli.children, function(b){ b.classList.toggle('on', b.textContent === o.nome); });
-      var el = disegnaFoglio(o.modello()); corpo.replaceChildren(el); if (el.adatta) el.adatta(); corpo.scrollTop = 0; corpo.scrollLeft = 0;
+      var el = disegnaFoglio(o.modello(), TOCCO.matches); corpo.replaceChildren(h('div', { class:'fg-scala' }, el)); FG.tab = el.adatta ? el : null; if (el.adatta) el.adatta(); fgAdatta(); corpo.scrollTop = 0; corpo.scrollLeft = 0;
     }
     lista.forEach(function(o){ fogli.appendChild(h('button', { type:'button', onclick:function(){ vedi(o); } }, o.nome)); });
     vedi(lista[0]);
@@ -3031,7 +3112,7 @@ function apriFoglio(url, titolo){
   }
   fetch(url).then(function(x){ if (!x.ok) throw new Error('file'); return x.arrayBuffer(); }).then(function(buf){
     if (!/\.xls[xm]$/i.test(url.split('?')[0])) return semplice(buf);
-    return caricaScript(EXCEL_JS, 'ExcelJS').then(function(){ return new ExcelJS.Workbook().xlsx.load(buf.slice(0)); }).then(function(wb){
+    return caricaScript(EXCEL_JS, 'ExcelJS').then(function(){ return new ExcelJS.Workbook().xlsx.load(buf.slice(0)); }).catch(function(){ return senzaDisegni(buf).then(function(b){ return new ExcelJS.Workbook().xlsx.load(b); }); }).then(function(wb){
       var tema = xlTema(wb), ws = wb.worksheets.filter(function(w){ return w.state !== 'hidden' && w.state !== 'veryHidden'; });
       if (!ws.length) ws = wb.worksheets;
       if (!ws.length) throw new Error('vuoto');
@@ -3147,7 +3228,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '59a1477a2a36';
+  var V = '657a92375ce9';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
