@@ -950,6 +950,16 @@ body.vetro .task:last-child{border-bottom:0}
 #av .av-q{margin:6px 0 4px;font-size:14px;color:#B5AD9C}
 #av .av-r{margin:0;font-family:var(--serif);font-size:20px;line-height:1.35;white-space:pre-line}
 #av .av-giro{margin-bottom:18px}
+#av .av-attesa{color:#B5AD9C;animation:av-fiato 1.4s ease-in-out infinite}
+@keyframes av-fiato{50%{opacity:.45}}
+#av .av-link{display:flex;flex-direction:column;gap:2px;max-width:100%;padding:9px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#1A1815;color:#F4EFE6;text-decoration:none;font-family:var(--serif);font-size:16px;overflow-wrap:anywhere}
+#av .av-link small{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#C9A96A}
+#av .av-conf{margin-top:12px;padding:12px 14px;border-radius:12px;background:#1A1815}
+#av .av-cosa{margin:0;font-family:var(--serif);font-size:17px;color:#C9A96A}
+#av .av-bozza{margin:8px 0 0;font-size:15px;line-height:1.45;white-space:pre-line;color:#E6DFD1;max-height:38vh;overflow:auto}
+#av .av-si-no{display:flex;gap:10px;margin-top:12px}
+#av .av-si-no button{flex:1;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:17px;cursor:pointer}
+#av .av-si-no .av-si{background:#C9A96A;border-color:#C9A96A;color:#141414}
 #av .av-nuova{display:block;margin:4px 0 0;padding:6px 0;border:0;background:transparent;color:#B5AD9C;font-family:var(--serif);font-size:15px;text-decoration:underline;cursor:pointer}
 #av .av-nota{margin:8px 0 0;font-size:14px;color:#C9A96A}
 #av .av-docs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -992,8 +1002,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=9ae8c26f42af"></script>
-<script src="archivio.js?v=9ae8c26f42af"></script>
+<script src="config.js?v=e3e6a78c970b"></script>
+<script src="archivio.js?v=e3e6a78c970b"></script>
 <script>
 (function(){
 'use strict';
@@ -3251,7 +3261,7 @@ document.addEventListener('click', function(e){
 /* ---------- assistente vocale (solo gestore) ----------
    Gratis e senza servizi esterni: il telefono trasforma la voce in testo e legge la risposta ad alta voce;
    la risposta si ricava dai dati già caricati nella pagina, con le regole qui sotto. Niente intelligenza artificiale. */
-var AV = { aperto:false, ascolta:false, ric:null, muto:false, sbloccato:false, err:'', storia:[], aVoce:false };
+var AV = { aperto:false, ascolta:false, ric:null, muto:false, sbloccato:false, err:'', storia:[], aVoce:false, attesa:null, occupato:false };
 try { AV.muto = localStorage.getItem('gusmeroli-av-muto') === '1'; } catch (e) {}
 var AV_MIC = 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8';
 var AV_MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -3498,7 +3508,7 @@ function avParla(t){
   } catch (e) {}
 }
 /* sessione a voce: finita la risposta il microfono si riaccende da solo, finché rispondi; col silenzio va in pausa */
-function avRiprendi(){ if (AV.aperto && AV.aVoce && !AV.ascolta) avAscolta(true); }
+function avRiprendi(){ if (AV.aperto && AV.aVoce && !AV.ascolta && !AV.occupato) avAscolta(true); }
 /* l'iPhone lascia parlare la pagina solo dopo un tocco: al primo tocco pronuncio una frase vuota, da lì in poi la voce è libera */
 function avSblocca(){
   if (AV.sbloccato || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
@@ -3510,21 +3520,69 @@ function avStato(){
   var m = $('#av-mic'), v = $('#av-voce');
   if (m) { m.classList.toggle('on', AV.ascolta); m.setAttribute('aria-label', AV.ascolta ? 'Sto ascoltando: tocca per fermare' : 'Parla'); }
   if (v) v.textContent = AV.muto ? 'Voce spenta' : 'Voce accesa';
-  var campo = $('#av-campo'); if (campo) campo.placeholder = AV.ascolta ? 'Ti ascolto…' : 'Scrivi o detta la domanda';
+  var campo = $('#av-campo'); if (campo) campo.placeholder = AV.occupato ? 'Ci sto lavorando…' : AV.ascolta ? 'Ti ascolto…' : 'Scrivi o detta la domanda';
+}
+/* ---------- ponte verso Drive e posta (Apps Script nel Google di Marco, con Gemini) ----------
+   Le domande sui dati dell'operazione restano qui, con le regole. Al ponte vanno i comandi su Drive e posta
+   e le domande che le regole non capiscono. L'indirizzo del ponte sta in config.js (voce «assistente»). */
+var AV_PONTE_RE = /\b(drive|cartell|mail|email|posta|messagg|scriv|rispond|mand[aoi]\b|invi[ao]\b|inoltr|spost|rinomin|salva|allegat|copia\b|leggi|leggimi|riassumi|google)/;
+function avPonte(){ return (window.GUSMEROLI_CONFIG || {}).assistente || ''; }
+function avChiama(corpo){
+  return (window.GUSMEROLI_GETTONE ? window.GUSMEROLI_GETTONE() : Promise.resolve('')).then(function(g){
+    if (!g) throw new Error('accesso');
+    corpo.gettone = g;
+    /* corpo come testo semplice: così il browser non fa la richiesta di controllo che Apps Script non sa gestire */
+    return fetch(avPonte(), { method:'POST', body:JSON.stringify(corpo), redirect:'follow' });
+  }).then(function(r){ if (!r.ok) throw new Error('ponte ' + r.status); return r.json(); });
+}
+function avDaPonte(d){
+  d = d || {};
+  var r = { testo:String(d.testo || 'Non ho ricevuto risposta.').replace(/\*+/g, '').replace(/https?:\/\/\S+/g, '').trim(),
+            link:Array.isArray(d.elementi) ? d.elementi.filter(function(x){ return x && httpUrl(x.link); }) : [], memo:d.memo || '' };
+  if (Array.isArray(d.attesa) && d.attesa.length) { r.attesa = d.attesa; AV.attesa = d.attesa; }
+  return r;
+}
+function avErrorePonte(e){
+  var m = String(e && e.message || e);
+  return { testo: m === 'accesso' ? 'Non riesco a farmi riconoscere: esci dall’app, rientra e riprova.' : 'Non riesco a raggiungere Drive e posta in questo momento. Riprova tra poco.', incerta:true };
+}
+function avContesto(){ try { return soc() ? 'Area Società di Gusmeroli S.R.L.' : 'Operazione aperta: ' + avRiepilogo().testo; } catch (e) { return ''; } }
+function avRemoto(giro, corpo){
+  AV.occupato = true; avDisegna(); avStato();
+  return avChiama(corpo).then(avDaPonte, avErrorePonte).then(function(r){
+    giro.r = r; AV.occupato = false; avDisegna(); avStato();
+    avParla(r.testo + (r.attesa ? ' Dimmi conferma, oppure annulla.' : ''));
+  });
+}
+function avConferma(si){
+  var azioni = AV.attesa; AV.attesa = null;
+  if (!azioni) return;
+  if (!si) { AV.storia.push({ q:'Annulla', r:{ testo:'Annullato, non ho fatto niente.' } }); avDisegna(); avParla('Annullato.'); return; }
+  var giro = { q:'Conferma', r:{ testo:'Lo faccio…', inCorso:true } };
+  AV.storia.push(giro);
+  avRemoto(giro, { conferma:azioni });
 }
 /* la sessione: tutte le domande e le risposte restano in fila, l'ultima in vista */
 function avDisegna(nota){
   var corpo = $('#av-corpo'); if (!corpo) return;
   corpo.replaceChildren();
-  if (!AV.storia.length) appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + '.'),
-    h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?', 'Prossimo versamento']).map(function(t){
+  if (!AV.storia.length) appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + (avPonte() ? ', oppure dammi un comando su Drive e posta.' : '.')),
+    h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?'])
+      .concat(avPonte() ? ['Leggi le ultime mail', 'Cosa c’è nella cartella Da smistare?'] : ['Prossimo versamento']).map(function(t){
       return h('button', { type:'button', onclick:function(){ avSblocca(); AV.aVoce = false; avChiedi(t); } }, t); }))]);
-  else appendAll(corpo, [AV.storia.map(function(x){
-    var r = x.r;
-    return h('div', { class:'av-giro' }, h('p', { class:'av-q' }, x.q), h('p', { class:'av-r' }, r.testo),
+  else appendAll(corpo, [AV.storia.map(function(x, i){
+    var r = x.r, ultimo = i === AV.storia.length - 1;
+    return h('div', { class:'av-giro' }, h('p', { class:'av-q' }, x.q), h('p', { class:'av-r' + (r.inCorso ? ' av-attesa' : '') }, r.testo),
       r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.map(pulsanteDoc)) : null,
+      r.link && r.link.length ? h('div', { class:'av-docs' }, r.link.map(function(e){
+        return h('a', { class:'av-link', href:e.link, target:'_blank', rel:'noopener' }, h('small', {}, e.tipo === 'mail' ? 'Mail' : e.tipo === 'cartella' ? 'Cartella' : 'File'), h('span', {}, e.nome)); })) : null,
+      r.attesa ? h('div', { class:'av-conf' }, r.attesa.map(function(a){
+          return [h('p', { class:'av-cosa' }, a.frase || 'Azione da confermare'), a.tipo === 'invia_mail' ? h('p', { class:'av-bozza' }, a.testo) : null]; }),
+        ultimo && AV.attesa === r.attesa ? h('div', { class:'av-si-no' },
+          h('button', { type:'button', class:'av-si', onclick:function(){ avSblocca(); avConferma(true); } }, r.attesa.some(function(a){ return a.tipo === 'invia_mail'; }) ? 'Invia' : 'Conferma'),
+          h('button', { type:'button', onclick:function(){ avConferma(false); } }, 'Annulla')) : null) : null,
       r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null);
-  }), h('button', { type:'button', class:'av-nuova', onclick:function(){ AV.storia = []; if (window.speechSynthesis) speechSynthesis.cancel(); avDisegna(); } }, 'Nuova sessione')]);
+  }), AV.occupato ? null : h('button', { type:'button', class:'av-nuova', onclick:function(){ AV.storia = []; AV.attesa = null; if (window.speechSynthesis) speechSynthesis.cancel(); avDisegna(); } }, 'Nuova sessione')]);
   if (nota) corpo.appendChild(h('p', { class:'av-nota' }, nota));
   var giri = corpo.querySelectorAll('.av-giro');
   if (nota || !giri.length) corpo.scrollTop = nota ? corpo.scrollHeight : 0;
@@ -3532,13 +3590,28 @@ function avDisegna(nota){
 }
 function avChiedi(testo){
   testo = String(testo || '').trim();
-  if (!testo) return;
+  if (!testo || AV.occupato) return;
   /* se scrivo mentre il microfono è ancora in ascolto, lo fermo senza che cancelli la risposta */
   if (AV.ric) { var vecchio = AV.ric; AV.ric = null; AV.ascolta = false; vecchio.onend = null; vecchio.onresult = null; try { vecchio.abort(); } catch (e) {} avStato(); }
-  var r;
-  try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.' }; }
   $('#av-campo').value = '';
+  var q = avNorm(testo);
+  /* c'è un'azione in attesa: «conferma» o «annulla» la chiudono, qualsiasi altra frase la lascia cadere */
+  if (AV.attesa) {
+    if (/^(si|ok|okay|va bene|conferm|invia|manda|procedi|vai|fallo|certo|esatto)/.test(q)) return avConferma(true);
+    if (/^(no|annulla|lascia|ferma|stop|aspetta)/.test(q)) return avConferma(false);
+    AV.attesa = null;
+  }
+  var r;
+  try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
   if (r.apri) { AV.aVoce = false; avParla(r.testo); avChiudi(true); vai(r.apri); return; }
+  var comando = AV_PONTE_RE.test(q);
+  if ((comando || r.incerta) && avPonte()) {
+    var prima = AV.storia.slice(-6).map(function(x){ return { q:x.q, r:x.r.testo, memo:x.r.memo || '' }; });
+    var giro = { q:testo, r:{ testo:'Ci penso…', inCorso:true } };
+    AV.storia.push(giro); if (AV.storia.length > 40) AV.storia.shift();
+    return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() });
+  }
+  if (comando && r.incerta) r = { testo:'Drive e posta non sono ancora collegati all’assistente. Per ora rispondo sui dati dell’operazione.' };
   AV.storia.push({ q:testo, r:r }); if (AV.storia.length > 40) AV.storia.shift();
   avDisegna();
   avParla(r.testo);
@@ -3546,6 +3619,7 @@ function avChiedi(testo){
 function avAscolta(daSolo){
   var R = window.SpeechRecognition || window.webkitSpeechRecognition, campo = $('#av-campo');
   daSolo = daSolo === true;
+  if (AV.occupato) return;
   if (!daSolo && AV.ascolta && AV.ric) { AV.aVoce = false; try { AV.ric.stop(); } catch (e) {} return; }
   if (!daSolo) { if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} } avSblocca(); }
   if (!R) { AV.aVoce = false; if (!daSolo) { avDisegna('Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); } return; }
@@ -3698,7 +3772,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '9ae8c26f42af';
+  var V = 'e3e6a78c970b';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();

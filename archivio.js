@@ -479,6 +479,8 @@ function avvia(){
     return;
   }
   sb = window.supabase.createClient(cfg.url, cfg.chiave);
+  /* per il ponte dell'assistente (Drive e posta): il gettone di chi è entrato, così il ponte riconosce l'amministratore */
+  window.GUSMEROLI_GETTONE = function(){ return sb.auth.getSession().then(function(r){ var s = r.data && r.data.session; return (s && s.access_token) || ''; }, function(){ return ''; }); };
   schermo(el('p', {}, 'Un momento…'));
   sb.auth.getSession().then(function(r){
     var s = r.data && r.data.session;
