@@ -949,6 +949,8 @@ body.vetro .task:last-child{border-bottom:0}
 #av .av-corpo{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 16px 12px}
 #av .av-q{margin:6px 0 4px;font-size:14px;color:#B5AD9C}
 #av .av-r{margin:0;font-family:var(--serif);font-size:20px;line-height:1.35;white-space:pre-line}
+#av .av-giro{margin-bottom:18px}
+#av .av-nuova{display:block;margin:4px 0 0;padding:6px 0;border:0;background:transparent;color:#B5AD9C;font-family:var(--serif);font-size:15px;text-decoration:underline;cursor:pointer}
 #av .av-nota{margin:8px 0 0;font-size:14px;color:#C9A96A}
 #av .av-docs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #av .av-sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -990,8 +992,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=b16b49cb3fe6"></script>
-<script src="archivio.js?v=b16b49cb3fe6"></script>
+<script src="config.js?v=9ae8c26f42af"></script>
+<script src="archivio.js?v=9ae8c26f42af"></script>
 <script>
 (function(){
 'use strict';
@@ -3249,7 +3251,7 @@ document.addEventListener('click', function(e){
 /* ---------- assistente vocale (solo gestore) ----------
    Gratis e senza servizi esterni: il telefono trasforma la voce in testo e legge la risposta ad alta voce;
    la risposta si ricava dai dati già caricati nella pagina, con le regole qui sotto. Niente intelligenza artificiale. */
-var AV = { aperto:false, ascolta:false, ric:null, muto:false, sbloccato:false, err:'' };
+var AV = { aperto:false, ascolta:false, ric:null, muto:false, sbloccato:false, err:'', storia:[], aVoce:false };
 try { AV.muto = localStorage.getItem('gusmeroli-av-muto') === '1'; } catch (e) {}
 var AV_MIC = 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8';
 var AV_MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -3485,15 +3487,18 @@ function avVoce(t){
 }
 function avParla(t){
   var ss = window.speechSynthesis;
-  if (!ss || AV.muto || !window.SpeechSynthesisUtterance) return;
+  if (!ss || AV.muto || !window.SpeechSynthesisUtterance) return setTimeout(avRiprendi, 400);
   try {
     ss.cancel();
     var u = new SpeechSynthesisUtterance(avVoce(t)), voci = (ss.getVoices() || []).filter(function(v){ return /^it/i.test(v.lang || ''); });
     u.lang = 'it-IT'; u.rate = 1.03;
     if (voci.length) u.voice = voci.filter(function(v){ return /alice|federica|emma|google/i.test(v.name); })[0] || voci[0];
+    u.onend = function(){ setTimeout(avRiprendi, 250); };
     ss.speak(u);
   } catch (e) {}
 }
+/* sessione a voce: finita la risposta il microfono si riaccende da solo, finché rispondi; col silenzio va in pausa */
+function avRiprendi(){ if (AV.aperto && AV.aVoce && !AV.ascolta) avAscolta(true); }
 /* l'iPhone lascia parlare la pagina solo dopo un tocco: al primo tocco pronuncio una frase vuota, da lì in poi la voce è libera */
 function avSblocca(){
   if (AV.sbloccato || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
@@ -3507,21 +3512,23 @@ function avStato(){
   if (v) v.textContent = AV.muto ? 'Voce spenta' : 'Voce accesa';
   var campo = $('#av-campo'); if (campo) campo.placeholder = AV.ascolta ? 'Ti ascolto…' : 'Scrivi o detta la domanda';
 }
-function avMostra(domanda, r, nota){
+/* la sessione: tutte le domande e le risposte restano in fila, l'ultima in vista */
+function avDisegna(nota){
   var corpo = $('#av-corpo'); if (!corpo) return;
   corpo.replaceChildren();
-  if (!r) {
-    appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + '.'),
-      nota ? h('p', { class:'av-nota' }, nota) : null,
-      h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?', 'Prossimo versamento']).map(function(t){
-        return h('button', { type:'button', onclick:function(){ avSblocca(); avChiedi(t); } }, t); }))]);
-    return;
-  }
-  appendAll(corpo, [h('p', { class:'av-q' }, domanda), h('p', { class:'av-r' }, r.testo),
-    r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.map(pulsanteDoc)) : null,
-    r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null,
-    nota ? h('p', { class:'av-nota' }, nota) : null]);
-  corpo.scrollTop = 0;
+  if (!AV.storia.length) appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + '.'),
+    h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?', 'Prossimo versamento']).map(function(t){
+      return h('button', { type:'button', onclick:function(){ avSblocca(); AV.aVoce = false; avChiedi(t); } }, t); }))]);
+  else appendAll(corpo, [AV.storia.map(function(x){
+    var r = x.r;
+    return h('div', { class:'av-giro' }, h('p', { class:'av-q' }, x.q), h('p', { class:'av-r' }, r.testo),
+      r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.map(pulsanteDoc)) : null,
+      r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null);
+  }), h('button', { type:'button', class:'av-nuova', onclick:function(){ AV.storia = []; if (window.speechSynthesis) speechSynthesis.cancel(); avDisegna(); } }, 'Nuova sessione')]);
+  if (nota) corpo.appendChild(h('p', { class:'av-nota' }, nota));
+  var giri = corpo.querySelectorAll('.av-giro');
+  if (nota || !giri.length) corpo.scrollTop = nota ? corpo.scrollHeight : 0;
+  else corpo.scrollTop = Math.max(0, giri[giri.length - 1].offsetTop - corpo.offsetTop - 4);
 }
 function avChiedi(testo){
   testo = String(testo || '').trim();
@@ -3531,16 +3538,17 @@ function avChiedi(testo){
   var r;
   try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.' }; }
   $('#av-campo').value = '';
-  if (r.apri) { avParla(r.testo); avChiudi(true); vai(r.apri); return; }
-  avMostra(testo, r);
+  if (r.apri) { AV.aVoce = false; avParla(r.testo); avChiudi(true); vai(r.apri); return; }
+  AV.storia.push({ q:testo, r:r }); if (AV.storia.length > 40) AV.storia.shift();
+  avDisegna();
   avParla(r.testo);
 }
-function avAscolta(){
+function avAscolta(daSolo){
   var R = window.SpeechRecognition || window.webkitSpeechRecognition, campo = $('#av-campo');
-  if (AV.ascolta && AV.ric) { try { AV.ric.stop(); } catch (e) {} return; }
-  if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
-  avSblocca();
-  if (!R) { avMostra('', null, 'Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); return; }
+  daSolo = daSolo === true;
+  if (!daSolo && AV.ascolta && AV.ric) { AV.aVoce = false; try { AV.ric.stop(); } catch (e) {} return; }
+  if (!daSolo) { if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} } avSblocca(); }
+  if (!R) { AV.aVoce = false; if (!daSolo) { avDisegna('Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); } return; }
   var r = AV.ric = new R(), finale = '';
   r.lang = 'it-IT'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   r.onresult = function(ev){
@@ -3551,13 +3559,15 @@ function avAscolta(){
   r.onend = function(){
     AV.ascolta = false; AV.ric = null; avStato();
     var t = (finale || campo.value || '').trim();
-    if (t) return avChiedi(t);
+    if (t) { AV.aVoce = true; return avChiedi(t); }
+    AV.aVoce = false;
     if (!AV.aperto) return;
-    if (AV.err === 'not-allowed' || AV.err === 'service-not-allowed') { avMostra('', null, 'Il microfono non è autorizzato per questa pagina: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); }
-    else avMostra('', null, 'Non ho sentito niente. Tocca il microfono e riprova.');
+    if (daSolo || AV.storia.length) avDisegna('Sessione in pausa. Tocca il microfono per continuare.');
+    else if (AV.err === 'not-allowed' || AV.err === 'service-not-allowed') { avDisegna('Il microfono non è autorizzato per questa pagina: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); }
+    else avDisegna('Non ho sentito niente. Tocca il microfono e riprova.');
   };
   AV.err = ''; campo.value = '';
-  try { r.start(); AV.ascolta = true; } catch (e) { AV.ascolta = false; AV.ric = null; }
+  try { r.start(); AV.ascolta = true; } catch (e) { AV.ascolta = false; AV.ric = null; AV.aVoce = false; }
   avStato();
 }
 /* sul telefono la tastiera copre il fondo dello schermo: sposto il pannello sopra la tastiera */
@@ -3576,19 +3586,19 @@ function avApri(){
         h('button', { type:'button', id:'av-voce', onclick:function(){ AV.muto = !AV.muto; try { localStorage.setItem('gusmeroli-av-muto', AV.muto ? '1' : '0'); } catch (e) {} if (AV.muto && window.speechSynthesis) speechSynthesis.cancel(); avStato(); } }, ''),
         h('button', { type:'button', onclick:function(){ avChiudi(); } }, 'Chiudi')),
       h('div', { class:'av-corpo', id:'av-corpo', 'aria-live':'polite' }),
-      h('form', { class:'av-riga', onsubmit:function(ev){ ev.preventDefault(); avSblocca(); avChiedi($('#av-campo').value); } },
+      h('form', { class:'av-riga', onsubmit:function(ev){ ev.preventDefault(); avSblocca(); AV.aVoce = false; avChiedi($('#av-campo').value); } },
         h('input', { id:'av-campo', type:'text', enterkeyhint:'send', autocomplete:'off', autocapitalize:'sentences', 'aria-label':'Domanda' }),
         h('button', { type:'button', id:'av-mic', class:'av-mic', onclick:avAscolta }, avIcona())));
     document.body.appendChild(p);
     if (window.visualViewport) { visualViewport.addEventListener('resize', avTastiera); visualViewport.addEventListener('scroll', avTastiera); }
   }
   AV.aperto = true; p.hidden = false; $('#av-apri').hidden = true;
-  avMostra('', null); avStato();
+  avDisegna(); avStato();
   avAscolta();   /* un tocco solo: si apre e ascolta subito, dove il telefono lo permette */
 }
 function avChiudi(lasciaVoce){
   var p = $('#av');
-  AV.aperto = false;
+  AV.aperto = false; AV.aVoce = false;
   if (AV.ric) { try { AV.ric.abort(); } catch (e) {} }
   if (!lasciaVoce && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
   if (p) { p.hidden = true; p.style.bottom = ''; p.style.maxHeight = ''; }
@@ -3688,7 +3698,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = 'b16b49cb3fe6';
+  var V = '9ae8c26f42af';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
