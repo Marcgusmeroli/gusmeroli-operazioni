@@ -872,6 +872,22 @@ body.vetro .tiles.soci .coppia{display:flex;gap:24px;font-family:var(--serif);fo
 body.vetro .tiles.soci .coppia span{display:flex;flex-direction:column;gap:3px}
 body.vetro .coppia small{font-family:var(--sans);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
 body.vetro .tile .l{color:#C9A96A}
+body.vetro .vf-b{display:flex;flex-direction:column;gap:7px;margin-top:16px}
+body.vetro .vf-b .et{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#F2EEE6;font-weight:600}
+body.vetro .vf-b .imp{font-family:var(--serif);font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}
+body.vetro .vf-tot{margin-top:16px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+body.vetro .vf-h3{margin:26px 0 12px;font-family:var(--serif);font-weight:400;font-size:20px}
+body.vetro .vf-fasi{display:grid;gap:10px}
+body.vetro .fz{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px 18px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+body.vetro .fz-r{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:12px;align-items:end;padding:4px 0;font-size:14px;font-variant-numeric:tabular-nums}
+body.vetro .fz-r > span + span,body.vetro .fz-r > strong + span{text-align:right}
+body.vetro .fz-r > span:first-child{color:#D9D2C4}
+body.vetro .fz-h{font-family:var(--serif);font-size:18px;padding-bottom:8px}
+body.vetro .fz-h small{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+body.vetro .fz-p{display:flex;flex-direction:column;gap:3px;margin-top:10px;font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+body.vetro .fz-p b{color:#C9A96A;font-weight:600}
+body.vetro .fz-p .av{color:#E8C27A}
+@media (max-width:560px){body.vetro .fz-r{grid-template-columns:minmax(0,1fr) 82px 82px;gap:8px;font-size:13px}body.vetro .fz-h{font-size:16px}}
 body.vetro .chart,body.vetro .gantt{background:var(--panel);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px 18px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
 body.vetro main :is(details.acc,.panel,.blocco-op,.interno) :is(table,.chart,.gantt){background:transparent;border:0;border-radius:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 body.vetro main :is(details.acc,.panel,.blocco-op,.interno) :is(th,td):first-child{padding-left:0}
@@ -949,8 +965,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=657a92375ce9"></script>
-<script src="archivio.js?v=657a92375ce9"></script>
+<script src="config.js?v=8f9c0671f767"></script>
+<script src="archivio.js?v=8f9c0671f767"></script>
 <script>
 (function(){
 'use strict';
@@ -1986,6 +2002,76 @@ function graficoCapitale(){
   }
   return h('div', { class:'scroll-x' }, svg);
 }
+/* ---------- Quanto versa ciascuna società ----------
+   Due conti separati: quanto serve per arrivare all'acquisto (prezzo, imposte, agenzia e notaio) e quanto serve dopo
+   (progetto, cantiere, arredo, spese). Tutto nasce dalle voci del budget, raggruppate per fase: vale per ogni operazione. */
+var FASI_SPESA = [
+  { k:'acquisto', t:'Acquisto', ids:['acquisto','postiauto','imposte','agenzia','notaio'] },
+  { k:'progetto', t:'Progetto e pratiche', ids:['geometra','interior'] },
+  { k:'cantiere', t:'Cantiere', ids:['ristrutturazione','corrente'] },
+  { k:'allestimento', t:'Arredo e allestimento', ids:['arredo'] },
+  { k:'gestione', t:'Spese di gestione', ids:['condominio'] }
+];
+function fasiSpesa(){
+  var ps = parti(), c = conti(), dir = {}, gen = {};
+  S.mov.forEach(function(m){
+    var v = Number(m.importo) || 0;
+    if (m.tipo === 'versamento') { gen[m.societa || '_'] = (gen[m.societa || '_'] || 0) + v; return; }
+    if (m.stato !== 'pagato' || !m.intestata) return;
+    var k = m.voce || '_'; (dir[k] || (dir[k] = {}))[m.intestata] = ((dir[k] || {})[m.intestata] || 0) + v;
+  });
+  var fasi = FASI_SPESA.map(function(f){ return { k:f.k, t:f.t, ids:f.ids, voci:[], tot:0, fatt:0, soc:{} }; });
+  var righe = budget().map(function(b){ return { id:b.id, voce:b.voce, previsto:Number(b.previsto) || 0, gruppo:b.gruppo || '' }; });
+  if (c.perVoce._) righe.push({ id:'_', voce:'Fuori budget', previsto:0, gruppo:'' });
+  righe.forEach(function(b){
+    var f = fasi.filter(function(x){ return x.ids.indexOf(b.id) >= 0; })[0]
+      || fasi[/^Acquisto/i.test(b.gruppo) ? 0 : /Lavori/i.test(b.gruppo) ? 2 : /tecnici/i.test(b.gruppo) ? 1 : 4];
+    var m = c.perVoce[b.id] || { pagato:0, daPagare:0 }, tot = Math.max(b.previsto, m.pagato + m.daPagare);
+    f.voci.push({ voce:b.voce, tot:tot }); f.tot += tot; f.fatt += m.daPagare;
+    ps.forEach(function(p){
+      var imp = tot * (Number(p.quota) || 0) / 100, ver = (dir[b.id] || {})[p.id] || 0, s = f.soc[p.id] || (f.soc[p.id] = { imp:0, ver:0, res:0 });
+      s.imp += imp; s.ver += ver; s.res += Math.max(0, imp - ver);
+    });
+  });
+  /* i versamenti di capitale senza una voce coprono le fasi nell'ordine in cui arrivano */
+  ps.forEach(function(p){
+    var extra = gen[p.id] || 0;
+    fasi.forEach(function(f){ var s = f.soc[p.id]; if (!s || extra <= 0) return; var q = Math.min(extra, s.res); s.res -= q; s.ver += q; extra -= q; });
+  });
+  return fasi.filter(function(f){ return f.voci.length; });
+}
+function versamentiPerFase(){
+  var ps = parti(); if (!ps.length) return null;
+  var fasi = fasiSpesa(), acq = fasi.filter(function(f){ return f.k === 'acquisto'; })[0], dopo = fasi.filter(function(f){ return f.k !== 'acquisto'; });
+  var rog = S.fasi.filter(function(f){ return /Rogito d.acquisto/i.test(f.titolo || ''); })[0], fatto = rog && rog.stato === 'fatto', quando = rog && (rog.inizio || rog.fine);
+  var pari = ps.length > 1 && ps.every(function(p){ return Number(p.quota) === Number(ps[0].quota); });
+  function somma(lista, id, k){ return lista.reduce(function(s, f){ return s + ((f.soc[id] || {})[k] || 0); }, 0); }
+  function blocco(et, sotto, lista, id, daVersare){
+    var imp = somma(lista, id, 'imp'), ver = somma(lista, id, 'ver'), res = somma(lista, id, 'res');
+    return h('div', { class:'vf-b' }, h('span', { class:'et' }, et), h('span', { class:'imp' }, eur0(imp)), h('span', { class:'n' }, sotto),
+      barra(imp ? ver / imp * 100 : 0),
+      h('div', { class:'coppia' }, h('span', {}, h('small', {}, 'Versato'), eur0(ver)), h('span', {}, h('small', {}, daVersare), eur0(res))));
+  }
+  return h('section', {},
+    h('h2', {}, ps.length > 1 ? 'Quanto versa ciascuna società' : 'Quanto versa ' + ps[0].nome),
+    h('div', { class:'tiles soci' }, ps.map(function(p){
+      return h('div', { class:'tile' }, h('span', { class:'l' }, p.nome + ' · ' + p.quota + '%'),
+        acq ? blocco(fatto ? 'Acquisto' : 'Per arrivare all’acquisto', 'prezzo, imposte, agenzia e notaio compresi', [acq], p.id,
+          fatto ? 'Da versare' : 'Da versare al rogito' + (quando ? ' · ' + dataCorta(quando) : '')) : null,
+        dopo.length ? blocco('Dopo l’acquisto', dopo.map(function(f){ return f.t.toLowerCase(); }).join(', '), dopo, p.id, 'Da versare') : null,
+        h('span', { class:'vf-tot' }, 'In tutto ' + eur0(somma(fasi, p.id, 'imp'))));
+    })),
+    h('h3', { class:'vf-h3' }, 'Fase per fase'),
+    h('div', { class:'vf-fasi' }, fasi.map(function(f){
+      return h('div', { class:'fz' },
+        h('div', { class:'fz-r fz-h' }, h('strong', {}, f.t), h('span', {}, h('small', {}, 'Totale'), eur0(f.tot)), pari ? h('span', {}, h('small', {}, 'A società'), eur0(f.tot * Number(ps[0].quota) / 100)) : null),
+        f.voci.map(function(v){ return h('div', { class:'fz-r' }, h('span', {}, v.voce), h('span', {}, eur0(v.tot)), pari ? h('span', {}, eur0(v.tot * Number(ps[0].quota) / 100)) : null); }),
+        h('div', { class:'fz-p' }, ps.map(function(p){ var s = f.soc[p.id] || { ver:0, res:0 };
+          return h('span', {}, h('b', {}, p.nome), ' · versato ' + eur0(s.ver) + ' · da versare ' + eur0(s.res)); }),
+          f.fatt ? h('span', { class:'av' }, 'Fatture già arrivate e da pagare: ' + eur0(f.fatt)) : null));
+    })),
+    S.op.accontoNota ? h('p', { class:'muted small prose' }, S.op.accontoNota) : null);
+}
 function vCassa(){
   var c = conti(), tot = budgetTot(), ps = parti();
   var piano = S.cassa.slice().sort(byOrdine), cum = 0, totPiano = piano.reduce(function(s, t){ return s + (Number(t.importo) || 0); }, 0);
@@ -2020,16 +2106,7 @@ function vCassa(){
       }),
       h('tr', {}, h('td', {}, 'Capitale complessivo'), h('td', {}), h('td', { class:'num' }, eur0(totPiano)), h('td', {}), ps.length ? h('td', { class:'num' }, eur0(totPiano * (Number(ps[0].quota) || 50) / 100)) : null, h('td', {}))) : null,
     totPiano && Math.round(totPiano) !== Math.round(tot) ? h('p', { class:'notice warn' }, 'Il piano delle uscite (' + eur0(totPiano) + ') non coincide con il conto economico (' + eur0(tot) + ').') : null,
-    ps.length ? h('section', {},
-      h('h2', {}, 'Impegni e versamenti delle Proprietarie'),
-      h('div', { class:'tiles soci' }, ps.map(function(p){
-        var imp = tot * (Number(p.quota) || 0) / 100, ver = c.perSoc[p.id] || 0;
-        return h('div', { class:'tile' }, h('span', { class:'l' }, p.nome + ' · ' + p.quota + '%'),
-          h('span', { class:'num big' }, eur0(imp)), h('span', { class:'n' }, 'impegno complessivo'),
-          barra(imp ? ver / imp * 100 : 0),
-          h('div', { class:'coppia' }, h('span', {}, h('small', {}, 'Versato'), eur0(ver)), h('span', {}, h('small', {}, 'Da versare'), eur0(imp - ver))));
-      })),
-      S.op.accontoNota ? h('p', { class:'muted small prose' }, S.op.accontoNota) : null) : null,
+    versamentiPerFase(),
     h('section', {},
       h('h2', {}, 'Budget e spesa effettiva'),
       tabella('', [th('Voce'), th('Previsto'), th('Pagato'), th('Da pagare'), th('Residuo'), th('Avanzamento')], righe.map(tr),
@@ -3228,7 +3305,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '657a92375ce9';
+  var V = '8f9c0671f767';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
