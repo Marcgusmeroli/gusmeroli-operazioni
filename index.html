@@ -937,6 +937,31 @@ body.vetro .task:last-child{border-bottom:0}
   body.vetro table{padding:6px 16px}
 }
 @media (prefers-reduced-motion:reduce){ body.vetro *{transition:none!important} }
+/* assistente vocale (solo gestore) */
+#av-apri{position:fixed;z-index:58;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;padding:0;border:1px solid rgba(255,255,255,.3);background:rgba(11,11,11,.82);color:#F4EFE6;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s,color .2s}
+#av-apri:hover{background:#C9A96A;color:#141414}
+#av-apri svg,#av svg.av-i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#av{position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;background:#0B0B0B;color:#F4EFE6;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -12px 40px rgba(0,0,0,.45);font-family:var(--sans)}
+#av[hidden],#av-apri[hidden]{display:none}
+#av .av-testa{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
+#av .av-testa strong{flex:1;font-family:var(--serif);font-weight:400;font-size:21px}
+#av .av-testa button{height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:15px;cursor:pointer}
+#av .av-corpo{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 16px 12px}
+#av .av-q{margin:6px 0 4px;font-size:14px;color:#B5AD9C}
+#av .av-r{margin:0;font-family:var(--serif);font-size:20px;line-height:1.35;white-space:pre-line}
+#av .av-nota{margin:8px 0 0;font-size:14px;color:#C9A96A}
+#av .av-docs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#av .av-sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#av .av-sugg button,#av .av-vai{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:15px;cursor:pointer;text-align:left}
+#av .av-vai{margin-top:12px;border-color:#C9A96A;color:#C9A96A}
+#av .av-riga{display:flex;align-items:center;gap:10px;padding:10px 16px 14px}
+#av .av-riga input{flex:1;min-width:0;height:48px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:#1A1815;color:#F4EFE6;font-family:var(--sans);font-size:17px}
+#av .av-riga input::placeholder{color:#8C8576}
+#av .av-mic{flex:none;width:56px;height:56px;border-radius:50%;padding:0;border:0;background:#C9A96A;color:#141414;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#av .av-mic.on{background:#F4EFE6;animation:av-polso 1.2s ease-in-out infinite}
+@keyframes av-polso{0%,100%{box-shadow:0 0 0 0 rgba(244,239,230,.5)}50%{box-shadow:0 0 0 12px rgba(244,239,230,0)}}
+@media (prefers-reduced-motion:reduce){#av .av-mic.on{animation:none}}
+@media (min-width:821px){#av-apri{left:auto;right:18px;bottom:64px}#av{left:auto;right:18px;bottom:18px;width:430px;border-radius:18px;max-height:70vh}}
 </style>
 
 </head>
@@ -965,8 +990,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=8f9c0671f767"></script>
-<script src="archivio.js?v=8f9c0671f767"></script>
+<script src="config.js?v=b16b49cb3fe6"></script>
+<script src="archivio.js?v=b16b49cb3fe6"></script>
 <script>
 (function(){
 'use strict';
@@ -3221,12 +3246,370 @@ document.addEventListener('click', function(e){
 });
 
 
+/* ---------- assistente vocale (solo gestore) ----------
+   Gratis e senza servizi esterni: il telefono trasforma la voce in testo e legge la risposta ad alta voce;
+   la risposta si ricava dai dati già caricati nella pagina, con le regole qui sotto. Niente intelligenza artificiale. */
+var AV = { aperto:false, ascolta:false, ric:null, muto:false, sbloccato:false, err:'' };
+try { AV.muto = localStorage.getItem('gusmeroli-av-muto') === '1'; } catch (e) {}
+var AV_MIC = 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8';
+var AV_MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+var AV_STATO = { 'fatto':'fatto', 'in-corso':'in corso', 'da-fare':'da fare' };
+var AV_VUOTE = ' all dell nell sull dall quell quest il lo la gli le un uno una di da in con su per tra fra del dello della dei degli delle al allo alla ai agli alle dal dalla dai nel nella nei sul sulla sui ed che chi cosa cos come quando quanto quanta quanti quante dove qual quale quali mi ti ci si me te ho hai ha abbiamo avete hanno sono sei siamo siete era stato stata stati fatto fatta fare devo deve dobbiamo devono puoi posso dimmi dammi fammi dirmi vedere sapere apri aprimi trova trovami cerca cercami mostra mostrami vai portami ancora gia piu non ma se questo questa questi queste quello quella sua suo mio mia nostro nostra operazione via punto oggi adesso ora totale finora fino qui prossimo prossima prossimi prossime ultimo ultima ultimi ultime tutto tutti tutte ogni circa data entro giorno giorni viene vengono finisce finiscono inizia iniziano parte partono previsto prevista previsti previste sara saranno favore grazie puo c e ';
+var AV_SOLDI = ' pagato pagata pagati pagate pagare pagamento pagamenti speso spesa spese spendere costo costi costa costano prezzo importo importi cifra euro budget manca mancano resta restano restante versato versati versamento versamenti soldi ';
+function avData(iso){ if (!iso) return ''; var d = giorno(iso); return isNaN(d) ? iso : d.getDate() + ' ' + AV_MESI[d.getMonth()] + ' ' + d.getFullYear(); }
+function avNorm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9% ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function avParole(q, ancheSoldi){ return q.split(' ').filter(function(w){ return w.length > 2 && AV_VUOTE.indexOf(' ' + w + ' ') < 0 && (ancheSoldi || AV_SOLDI.indexOf(' ' + w + ' ') < 0); }); }
+function avRadice(w){ return w.length > 6 ? w.slice(0, w.length - 2) : w.length > 4 ? w.slice(0, w.length - 1) : w; }
+function avPunti(testo, parole, forte){ var t = ' ' + avNorm(testo), n = 0; parole.forEach(function(w){ var r = ' ' + avRadice(w), i = t.indexOf(r); if (i >= 0) n += forte && t.indexOf(r, i + 1) >= 0 ? 2 : 1; }); return n; }
+/* gli elementi che somigliano di più alla domanda: solo quelli col punteggio più alto */
+function avMigliori(lista, testoDi, parole, forte){
+  if (!parole.length) return [];
+  var r = lista.map(function(x){ return { x:x, p:avPunti(testoDi(x), parole, forte) }; }).filter(function(o){ return o.p > 0; });
+  var max = r.reduce(function(m, o){ return Math.max(m, o.p); }, 0);
+  return r.filter(function(o){ return o.p === max; }).map(function(o){ return o.x; });
+}
+function avElenco(v){ return v.length < 2 ? v.join('') : v.slice(0, -1).join(', ') + ' e ' + v[v.length - 1]; }
+function avTestoDoc(d){ return [d.titolo, d.categoria, d.sotto, d.nota].join(' '); }
+function avDocumenti(parole, tutte){
+  var trovati = avMigliori(docValidi(), avTestoDoc, parole).slice(0, 5);
+  if (!trovati.length || (tutte && avPunti(avTestoDoc(trovati[0]), parole) < parole.length)) return null;
+  return { testo: trovati.length === 1 ? 'Ho trovato «' + trovati[0].titolo + '»' + (trovati[0].categoria ? ', nella cartella ' + trovati[0].categoria : '') + '. Tocca qui sotto per aprirlo.'
+                                       : 'Ho trovato ' + trovati.length + ' documenti. Tocca quello che ti serve.', docs:trovati };
+}
+function avTappe(parole, tutte){
+  var f = avMigliori(S.fasi, function(x){ return x.titolo; }, parole), a = avMigliori(S.azioni, function(x){ return x.titolo; }, parole),
+      l = avMigliori(S.lavori, function(x){ return x.titolo + ' ' + (x.impresa || ''); }, parole), righe = [];
+  var pf = f.length ? avPunti(f[0].titolo, parole) : 0, pa = a.length ? avPunti(a[0].titolo, parole) : 0, pl = l.length ? avPunti(l[0].titolo + ' ' + (l[0].impresa || ''), parole) : 0;
+  var max = Math.max(pf, pa, pl);
+  if (!max || max < (tutte ? parole.length : Math.ceil(parole.length / 2))) return null;
+  if (pf === max) f.slice(0, 2).forEach(function(x){
+    righe.push(x.titolo + ': ' + (x.inizio && x.fine && x.inizio !== x.fine ? 'dal ' + avData(x.inizio) + ' al ' + avData(x.fine) : x.inizio || x.fine ? 'il ' + avData(x.inizio || x.fine) : 'senza data') + ', ' + (AV_STATO[x.stato] || 'da fare') + '.');
+  });
+  else if (pl === max) l.slice(0, 2).forEach(function(x){
+    righe.push(x.titolo + ': ' + (x.inizio ? 'dal ' + avData(x.inizio) + (x.fine ? ' al ' + avData(x.fine) : '') + ', ' : '') + 'avanzamento ' + Math.round(Number(x.avanzamento) || 0) + '%' + (x.impresa ? ', impresa ' + x.impresa : '') + '.');
+  });
+  else a.slice(0, 3).forEach(function(x){
+    righe.push(x.titolo + ': ' + (x.scadenza ? 'scadenza ' + avData(x.scadenza) + ' (' + tra(x.scadenza) + '), ' : '') + (AV_STATO[x.stato] || 'da fare') + (x.chi ? ', se ne occupa ' + x.chi : '') + '.');
+  });
+  return { testo:righe.join('\n'), vai:'piano', etichetta:'Apri Avanzamento' };
+}
+function avRiepilogo(){
+  var op = S.op, p = previsione(), cur = faseAttuale(), og = oggi(), q = quota();
+  var tappa = S.fasi.filter(function(f){ return f.stato === 'da-fare' && f.inizio && f.inizio >= og; })[0];
+  var rit = S.azioni.filter(function(a){ return a.stato !== 'fatto' && a.scadenza && a.scadenza < og; }).length, av = avanzLavori();
+  return { testo: [op.nome + (op.stato ? ': ' + op.stato.toLowerCase() : '') + '.',
+    cur ? 'Siamo alla fase ' + (S.fasi.indexOf(cur) + 1) + ' di ' + S.fasi.length + ', ' + cur.titolo + '.' : 'Tutte le fasi sono concluse.',
+    tappa ? 'Prossima tappa: ' + tappa.titolo + ', il ' + avData(tappa.inizio) + ' (' + tra(tappa.inizio) + ').' : '',
+    av > 0 ? 'Lavori al ' + Math.round(av) + '%.' : '',
+    'Margine atteso ' + eur0(p.atteso) + ', ' + scost(p.delta) + '. Capitale ' + eur0(p.costo) + ', versato finora ' + eur0(p.c.versato) + '.',
+    rit ? (rit === 1 ? 'C’è una scadenza in ritardo.' : 'Ci sono ' + rit + ' scadenze in ritardo.') : ''].filter(Boolean).join('\n') };
+}
+function avRisposta(domanda){
+  var q = avNorm(domanda), w = avParole(q), wt = avParole(q, true);
+  function c(re){ return re.test(q); }
+  if (!q) return { testo:'Non ho sentito niente. Riprova.' };
+  if (!S.op) return { testo:'I dati non sono ancora arrivati. Riprova tra un momento.' };
+  var op = S.op, og = oggi();
+  if (c(/\b(aiuto|cosa posso chieder|cosa sai fare|cosa puoi fare|esempi)\b/))
+    return { testo:'Puoi chiedermi a che punto siamo, le prossime scadenze, quanto è stato pagato e quanto resta, il prossimo versamento, l’utile atteso, il rendimento, l’avanzamento dei lavori, i rischi, l’ultimo aggiornamento, oppure di trovare un documento.' };
+  if (c(/^(ciao|buongiorno|buonasera|ehi|salve)\b/) && !wt.length)
+    return { testo:'Ciao' + (window.GUSMEROLI_NOME ? ' ' + window.GUSMEROLI_NOME : '') + '. Chiedimi di ' + op.nome + ': numeri, scadenze, lavori o documenti.' };
+
+  /* cambio pagina: «apri i conti», «vai ai documenti» */
+  var nav = /^(apri|vai|portami|mostra|mostrami|torna)\b.*\b(conti|cassa|avanzamento|piano|aggiornamenti|novita|diario|documenti|oggi|inizio|home|prospetto)\b/.exec(q);
+  if (nav && wt.length <= 1) {
+    var dove = { conti:'cassa', cassa:'cassa', avanzamento:'piano', piano:'piano', aggiornamenti:'diario', novita:'diario', diario:'diario', documenti:'documenti', oggi:'oggi', inizio:'oggi', home:'oggi', prospetto:'prospetto' }[nav[2]];
+    if (viste().some(function(v){ return v[0] === dove; })) return { testo:'Fatto.', apri:dove };
+  }
+
+  /* area Società: per ora solo i documenti */
+  if (soc()) return avDocumenti(wt) || { testo:'Nell’area Società per ora ti trovo i documenti: dimmi quale ti serve, per esempio «trova lo statuto». Per i numeri apri un’operazione.' };
+
+  /* un'altra operazione nominata nella domanda: i numeri di piano che ho dall'elenco */
+  var altra = (window.GUSMEROLI_OPERAZIONI || []).filter(function(o){
+    if (!o.nome || o.nome === op.nome) return false;
+    var nomi = avParole(avNorm(o.nome), true);
+    return nomi.length && nomi.every(function(n){ return (' ' + q + ' ').indexOf(' ' + n + ' ') >= 0; });
+  })[0];
+  if (altra) return { testo: altra.nome + (altra.stato ? ': ' + altra.stato.toLowerCase() : '') + (altra.fase ? ', ' + altra.fase + (altra.faseTitolo ? ' (' + altra.faseTitolo + ')' : '') : '') + '.\n' +
+    'Capitale previsto ' + eur0(altra.capitale) + ', ricavi previsti ' + eur0(altra.ricavi) + (altra.vendita ? ', vendita prevista il ' + avData(altra.vendita) : '') + '.\nPer il dettaglio torna all’elenco e apri quell’operazione: qui sono dentro ' + op.nome + '.' };
+
+  /* documenti chiesti in modo esplicito */
+  if (c(/\b(apri|aprimi|trova|trovami|cerca|cercami|documento|documenti|pdf|file|dov e|dove trovo|dove sta|dove sono)\b/)) {
+    var wd = wt.filter(function(x){ return !/^(document|pdf$|file$)/.test(x); });
+    if (!wd.length && c(/\bdocument/)) {
+      var per = {}; docValidi().forEach(function(d){ var k = d.categoria || 'Altro'; per[k] = (per[k] || 0) + 1; });
+      return { testo:'Ci sono ' + docValidi().length + ' documenti: ' + avElenco(Object.keys(per).sort().map(function(k){ return per[k] + ' in ' + k.replace(/^\d+\s+/, ''); })) + '.', vai:'documenti', etichetta:'Apri Documenti' };
+    }
+    var rd = avDocumenti(wd);
+    if (rd) return rd;
+  }
+
+  var p = previsione(), k = p.c, qg = quota(), ps = parti(), mesi = Number(op.durataMesi) || 6;
+  var costi = S.mov.filter(function(m){ return m.tipo !== 'versamento'; });
+  var soldi = c(/\b(quant|cost|prezz|import|pagat|pagar|pagam|spes|spend|budget|cifr|euro|soldi)/);
+
+  /* versamenti di capitale */
+  if (c(/\b(versament|versat|versar|tranche|bonific)/)) {
+    if (c(/\b(prossim|quando|devo|dobbiamo|deve|devono|da versare|rest|manc)/)) {
+      var pross = S.cassa.filter(function(t){ return t.stato !== 'versato' && t.data && t.data >= og; }).sort(function(a, b){ return a.data.localeCompare(b.data); })[0];
+      var resto = Math.max(0, p.costo - k.versato);
+      return { testo:(pross ? 'Il prossimo versamento è «' + pross.titolo + '»: ' + eur0(pross.importo) + ' in totale, il ' + avData(pross.data) + ' (' + tra(pross.data) + ').' : 'Non ci sono versamenti in programma.') +
+        '\nIn tutto restano da versare ' + eur0(resto) + ' su ' + eur0(p.costo) + '.', vai:'cassa', etichetta:'Apri Conti' };
+    }
+    return { testo:'Finora sono stati versati ' + eur0(k.versato) + ' su ' + eur0(p.costo) + ' di capitale' +
+      (ps.length ? ': ' + avElenco(ps.map(function(x){ return x.nome + ' ' + eur0(k.perSoc[x.id] || 0); })) : '') + '.\nRestano da versare ' + eur0(Math.max(0, p.costo - k.versato)) + '.', vai:'cassa', etichetta:'Apri Conti' };
+  }
+
+  /* fatture e spese ancora da pagare */
+  if (c(/\b(da pagare|non pagat|in sospeso|sospes|scadut|insolut|debit)/)) {
+    var aperte = costi.filter(function(m){ return m.stato !== 'pagato'; }).sort(function(a, b){ return String(a.scadenza || a.data || '').localeCompare(String(b.scadenza || b.data || '')); });
+    if (!aperte.length) return { testo:'Non c’è niente da pagare: tutte le spese registrate risultano pagate. Finora sono usciti ' + eur0(k.pagato) + '.', vai:'cassa', etichetta:'Apri Conti' };
+    return { testo:'Restano da pagare ' + eur(k.daPagare) + ' in ' + (aperte.length === 1 ? 'una spesa' : aperte.length + ' spese') + ':\n' + aperte.slice(0, 4).map(function(m){
+      return '· ' + (m.descrizione || m.controparte || 'Spesa') + ', ' + eur(m.importo) + (m.scadenza ? ', scade il ' + avData(m.scadenza) : '');
+    }).join('\n') + (aperte.length > 4 ? '\nLe altre le vedi nei Conti.' : ''), vai:'cassa', etichetta:'Apri Conti' };
+  }
+
+  /* una voce di costo o un fornitore nominati: notaio, agenzia, imposte, lavori… */
+  if (soldi && w.length) {
+    var voci = avMigliori(budget(), function(b){ return b.voce + ' ' + b.voce + ' ' + (b.driver || ''); }, w.concat(wt.filter(function(x){ return x === 'prezzo'; })), true);
+    if (c(/\b(lavor|ristruttur|cantiere)/) && op.voceLavori) { var vl = budget().filter(function(b){ return b.id === op.voceLavori; }); if (vl.length) voci = vl; }
+    if (voci.length && voci.length <= 3) return { testo:voci.map(function(b){
+      var pv = k.perVoce[b.id] || { pagato:0, daPagare:0 };
+      return b.voce + ': previsti ' + eur0(b.previsto) + ', pagati ' + eur0(pv.pagato) + (pv.daPagare ? ', da pagare ' + eur0(pv.daPagare) : '') + '.';
+    }).join('\n'), vai:'cassa', etichetta:'Apri Conti' };
+    var forn = avMigliori(costi, function(m){ return (m.controparte || '') + ' ' + (m.descrizione || ''); }, w);
+    if (forn.length) {
+      var pg = 0, dp = 0; forn.forEach(function(m){ if (m.stato === 'pagato') pg += Number(m.importo) || 0; else dp += Number(m.importo) || 0; });
+      return { testo:(forn.length === 1 ? (forn[0].descrizione || forn[0].controparte) + (forn[0].controparte && forn[0].descrizione ? ' (' + forn[0].controparte + ')' : '') : forn.length + ' spese trovate') +
+        ': pagati ' + eur(pg) + (dp ? ', da pagare ' + eur(dp) : '') + '.', vai:'cassa', etichetta:'Apri Conti' };
+    }
+  }
+
+  if (c(/\b(pagat|spes[oaei]\b|spend|uscit)/))
+    return { testo:'Finora sono stati pagati ' + eur0(k.pagato) + (k.daPagare ? ' e restano da pagare ' + eur0(k.daPagare) + ' di spese già registrate' : '') + '.\nI costi complessivi previsti sono ' + eur0(p.costo) + '.', vai:'cassa', etichetta:'Apri Conti' };
+
+  if (c(/\b(compenso|gestione)\b/) || c(/\bguadagn\w* (io|noi|gusmeroli)\b/) || c(/\b(mio|nostro) (utile|guadagno|compenso)\b/))
+    return { testo:'Il compenso di gestione è il ' + Math.round(qg * 100) + '% del margine: oggi vale ' + eur0(p.atteso * qg) + ' oltre IVA (a piano ' + eur0(p.piano * qg) + ').' };
+
+  if (c(/\b(utile|utili|guadagn|margine|profitto)/))
+    return { testo:'Il margine atteso dell’operazione è ' + eur0(p.atteso) + ', ' + scost(p.delta) + '.\nAlle proprietarie vanno ' + eur0(p.atteso * (1 - qg)) + ', a Gusmeroli ' + eur0(p.atteso * qg) + ' di compenso (' + Math.round(qg * 100) + '%).' +
+      (p.tassa ? '\nGià tolta la tassa sulla plusvalenza di ' + eur0(p.tassa) + '.' : '') };
+
+  if (c(/\b(rendiment|roi\b|ritorn|resa\b|rende\b|redditiv)/)) {
+    var roi = p.costo ? p.atteso / p.costo : 0, netto = p.costo ? p.atteso * (1 - qg) / p.costo : 0;
+    return { testo:'Il ROI dell’operazione è ' + pct(roi) + ' in ' + mesi + ' mesi, cioè ' + pct(roi * 12 / mesi) + ' su base annua.\nAgli investitori, tolto il compenso di gestione, resta il ' + pct(netto) + ' (' + pct(netto * 12 / mesi) + ' annuo).' };
+  }
+
+  if (c(/\b(capitale|investiment|impegn|quanto serve|quanto servono|servono)/))
+    return { testo:'Il capitale complessivo è ' + eur0(p.costo) + (ps.length > 1 ? ', ' + eur0(p.costo * (Number(ps[0].quota) || 50) / 100) + ' per società' : '') + '.\nVersati finora ' + eur0(k.versato) + ', restano ' + eur0(Math.max(0, p.costo - k.versato)) + '.', vai:'cassa', etichetta:'Apri Conti' };
+
+  if (c(/\b(ricav|rivend|vendit|vendiam|vender|vendut|incass|rientr)/)) {
+    if (c(/\b(quando|data|entro|rientr)/))
+      return { testo:(op.dataVenditaPrevista ? 'La vendita è prevista per il ' + avData(op.dataVenditaPrevista) + ' (' + tra(op.dataVenditaPrevista) + ').' : 'Non c’è ancora una data di vendita prevista.') +
+        '\nAl rientro tornano capitale più utile: ' + eur0(p.costo + p.atteso * (1 - qg)) + ' alle proprietarie.' };
+    var un = op.unita || [];
+    return { testo:'I ricavi attesi sono ' + eur0(p.ric) + (Number(op.rivendita) && Math.abs(p.ric - op.rivendita) >= 1 ? ' (a piano ' + eur0(op.rivendita) + ')' : '') + '.' +
+      (un.length ? '\n' + un.map(function(u){ return u.nome + ': ' + eur0(u.prezzoVendita || u.prezzo) + (u.stato ? ', ' + u.stato : ''); }).join('\n') : '') };
+  }
+
+  if (c(/\b(costi|costo|budget|spese)\b/))
+    return { testo:'I costi complessivi a piano sono ' + eur0(p.tot) + '; oggi la previsione è ' + eur0(p.costo) + '.\nPagati finora ' + eur0(k.pagato) + (k.daPagare ? ', da pagare ' + eur0(k.daPagare) : '') + '.', vai:'cassa', etichetta:'Apri Conti' };
+
+  /* «quando è il rogito?», «a che punto è la pratica edilizia?»: cerco tra fasi, lavori e attività */
+  if (c(/\b(quando|data|entro|scade|a che punto e|come va)\b/) && w.length) { var rt = avTappe(w); if (rt) return rt; }
+
+  if (c(/\b(scadenz|scade|da fare|cosa devo|cosa dobbiamo|cosa c e da|prossimi passi|prossimo passo|ritard|urgent|priorita|settimana|promemoria)/)) {
+    var da = S.azioni.filter(function(a){ return a.stato !== 'fatto' && a.scadenza; }).sort(function(a, b){ return a.scadenza.localeCompare(b.scadenza); });
+    var rit = da.filter(function(a){ return a.scadenza < og; }), poi = da.filter(function(a){ return a.scadenza >= og; });
+    if (c(/\bsettimana\b/)) poi = poi.filter(function(a){ return giorniA(a.scadenza) <= 7; });
+    var att = S.decisioni.filter(function(d){ return d.stato === 'attesa'; });
+    function ra(a){ return '· ' + a.titolo + ', ' + avData(a.scadenza) + ' (' + tra(a.scadenza) + ')' + (a.chi ? ', ' + a.chi : ''); }
+    if (!rit.length && !poi.length && !att.length) return { testo:'Niente in scadenza' + (c(/\bsettimana\b/) ? ' questa settimana' : '') + '.' };
+    return { testo:[rit.length ? (rit.length === 1 ? 'Una attività in ritardo:' : rit.length + ' attività in ritardo:') + '\n' + rit.slice(0, 3).map(ra).join('\n') : '',
+      poi.length ? 'In arrivo:\n' + poi.slice(0, 3).map(ra).join('\n') : '',
+      att.length ? (att.length === 1 ? 'Una decisione in attesa: ' : att.length + ' decisioni in attesa: ') + avElenco(att.map(function(d){ return d.titolo; })) + '.' : ''].filter(Boolean).join('\n'), vai:'piano', etichetta:'Apri Avanzamento' };
+  }
+
+  if (c(/\b(decision|approvar|approvazion|firm)/)) {
+    var at = S.decisioni.filter(function(d){ return d.stato === 'attesa'; });
+    return { testo: at.length ? at.map(function(d){ return d.titolo + (d.scadenza ? ', entro il ' + avData(d.scadenza) : '') + '.' + (d.descr ? ' ' + d.descr : ''); }).join('\n') : 'Nessuna decisione in attesa.' };
+  }
+
+  if (c(/\b(risch|problem|critic|pericol)/)) {
+    var peso = { alto:3, medio:2, basso:1, alta:3, media:2, bassa:1 };
+    var ap = S.rischi.filter(function(r){ return r.stato !== 'chiuso'; }).sort(function(a, b){ return (peso[b.impatto] || 0) * (peso[b.prob] || 0) - (peso[a.impatto] || 0) * (peso[a.prob] || 0); });
+    return { testo: ap.length ? (ap.length === 1 ? 'Un rischio aperto' : ap.length + ' rischi aperti o presidiati') + '. I principali:\n' + ap.slice(0, 3).map(function(r){
+      return '· ' + r.titolo + ' (probabilità ' + (r.prob || '–') + ', impatto ' + (r.impatto || '–') + ')'; }).join('\n') : 'Nessun rischio aperto.' };
+  }
+
+  if (c(/\b(lavor|cantiere|impres|ristruttur)/)) {
+    var lv = avMigliori(S.lavori, function(x){ return x.titolo + ' ' + (x.impresa || ''); }, w.filter(function(x){ return !/^(lavor|cantier|avanzament)/.test(x); }));
+    if (lv.length && lv.length <= 2) return avTappe(w.filter(function(x){ return !/^(lavor|cantier|avanzament)/.test(x); }));
+    if (!S.lavori.length) return { testo:'Non ci sono ancora lavorazioni registrate.' };
+    var inC = S.lavori.filter(function(l){ return l.stato === 'in-corso'; }), pr = S.lavori.filter(function(l){ return l.stato === 'da-fare' && l.inizio; }).sort(function(a, b){ return a.inizio.localeCompare(b.inizio); })[0];
+    return { testo:'I lavori sono al ' + Math.round(avanzLavori()) + '%: ' + S.lavori.filter(isFatto).length + ' lavorazioni concluse su ' + S.lavori.length + '.' +
+      (inC.length ? '\nIn corso: ' + avElenco(inC.map(function(l){ return l.titolo + ' (' + Math.round(Number(l.avanzamento) || 0) + '%)'; })) + '.' : '') +
+      (pr ? '\nLa prossima è ' + pr.titolo + ', dal ' + avData(pr.inizio) + '.' : ''), vai:'piano', etichetta:'Apri Avanzamento' };
+  }
+
+  if (c(/\b(novita|aggiornament|notizi|successo|diario)/)) {
+    var u = S.diario[0];
+    if (!u) return { testo:'Non ci sono ancora aggiornamenti.' };
+    return { testo:'L’ultimo aggiornamento è del ' + avData(u.data) + ': ' + u.titolo + '.' + (u.testo ? '\n' + String(u.testo).replace(/\*\*/g, '') : ''), docs:docRichiamati(u), vai:'diario', etichetta:'Apri Aggiornamenti' };
+  }
+
+  if (c(/\b(investitor|soci\b|societa\b|proprietar|parti\b|chi sono|chi ha)/) && ps.length)
+    return { testo:ps.map(function(x){ return x.nome + ': ' + (Number(x.quota) || 0) + '%' + (x.rappresentante ? ', ' + x.rappresentante : '') + ', versati ' + eur0(k.perSoc[x.id] || 0) + '.'; }).join('\n') };
+
+  if (c(/\b(unita|bilocal|trilocal|monolocal|appartament)/) && (op.unita || []).length)
+    return { testo:op.unita.map(function(x){ return x.nome + ': ' + (x.mq ? x.mq + ' metri quadri, ' : '') + eur0(x.prezzoVendita || x.prezzo) + (x.stato ? ', ' + x.stato : '') + '.'; }).join('\n') };
+
+  if (c(/\b(immobile|casa|descri|metri|mq|superfic|zona|indirizzo|quartiere)/))
+    return { testo:[op.nome + ', ' + [op.citta, op.zona].filter(Boolean).join(', ') + '.', op.descrizione || ''].filter(Boolean).join('\n') };
+
+  if (c(/\b(a che punto|fase|fasi|stato|come siamo|come va|come procede|situazione|riepilog|riassunt|riassum|parlami|dimmi tutto|aggiornami|tappa)/)) return avRiepilogo();
+
+  /* nessuna regola: cerco le parole della domanda tra tappe, documenti e spese */
+  if (w.length) {
+    var t = avTappe(w, true), d = avDocumenti(w, true);
+    if (t && d) return { testo:t.testo + '\nC’è anche ' + (d.docs.length === 1 ? 'un documento' : 'qualche documento') + ' con questo nome.', docs:d.docs, vai:t.vai, etichetta:t.etichetta };
+    if (t || d) return t || d;
+  }
+  return { testo:'Questa non l’ho capita. Prova con parole semplici: «a che punto siamo», «prossime scadenze», «quanto resta da pagare», «utile atteso», «trova il preliminare».', incerta:true };
+}
+
+/* voce: lettura della risposta e ascolto della domanda */
+function avVoce(t){
+  return String(t).replace(/[«»]/g, '').replace(/\+ (?=\d)/g, 'più ').replace(/− (?=\d)/g, 'meno ').replace(/·/g, ',').replace(/m²/g, 'metri quadri').replace(/S\.R\.L\./gi, 'S R L').replace(/\bROI\b/g, 'roi').replace(/\n+/g, '. ').replace(/\.\s*\./g, '.');
+}
+function avParla(t){
+  var ss = window.speechSynthesis;
+  if (!ss || AV.muto || !window.SpeechSynthesisUtterance) return;
+  try {
+    ss.cancel();
+    var u = new SpeechSynthesisUtterance(avVoce(t)), voci = (ss.getVoices() || []).filter(function(v){ return /^it/i.test(v.lang || ''); });
+    u.lang = 'it-IT'; u.rate = 1.03;
+    if (voci.length) u.voice = voci.filter(function(v){ return /alice|federica|emma|google/i.test(v.name); })[0] || voci[0];
+    ss.speak(u);
+  } catch (e) {}
+}
+/* l'iPhone lascia parlare la pagina solo dopo un tocco: al primo tocco pronuncio una frase vuota, da lì in poi la voce è libera */
+function avSblocca(){
+  if (AV.sbloccato || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  AV.sbloccato = true;
+  try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'it-IT'; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) {}
+}
+function avIcona(){ var s = sv('svg', { class:'av-i', viewBox:'0 0 24 24', 'aria-hidden':'true' }); s.appendChild(sv('path', { d:AV_MIC })); return s; }
+function avStato(){
+  var m = $('#av-mic'), v = $('#av-voce');
+  if (m) { m.classList.toggle('on', AV.ascolta); m.setAttribute('aria-label', AV.ascolta ? 'Sto ascoltando: tocca per fermare' : 'Parla'); }
+  if (v) v.textContent = AV.muto ? 'Voce spenta' : 'Voce accesa';
+  var campo = $('#av-campo'); if (campo) campo.placeholder = AV.ascolta ? 'Ti ascolto…' : 'Scrivi o detta la domanda';
+}
+function avMostra(domanda, r, nota){
+  var corpo = $('#av-corpo'); if (!corpo) return;
+  corpo.replaceChildren();
+  if (!r) {
+    appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + '.'),
+      nota ? h('p', { class:'av-nota' }, nota) : null,
+      h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?', 'Prossimo versamento']).map(function(t){
+        return h('button', { type:'button', onclick:function(){ avSblocca(); avChiedi(t); } }, t); }))]);
+    return;
+  }
+  appendAll(corpo, [h('p', { class:'av-q' }, domanda), h('p', { class:'av-r' }, r.testo),
+    r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.map(pulsanteDoc)) : null,
+    r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null,
+    nota ? h('p', { class:'av-nota' }, nota) : null]);
+  corpo.scrollTop = 0;
+}
+function avChiedi(testo){
+  testo = String(testo || '').trim();
+  if (!testo) return;
+  /* se scrivo mentre il microfono è ancora in ascolto, lo fermo senza che cancelli la risposta */
+  if (AV.ric) { var vecchio = AV.ric; AV.ric = null; AV.ascolta = false; vecchio.onend = null; vecchio.onresult = null; try { vecchio.abort(); } catch (e) {} avStato(); }
+  var r;
+  try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.' }; }
+  $('#av-campo').value = '';
+  if (r.apri) { avParla(r.testo); avChiudi(true); vai(r.apri); return; }
+  avMostra(testo, r);
+  avParla(r.testo);
+}
+function avAscolta(){
+  var R = window.SpeechRecognition || window.webkitSpeechRecognition, campo = $('#av-campo');
+  if (AV.ascolta && AV.ric) { try { AV.ric.stop(); } catch (e) {} return; }
+  if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+  avSblocca();
+  if (!R) { avMostra('', null, 'Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); return; }
+  var r = AV.ric = new R(), finale = '';
+  r.lang = 'it-IT'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  r.onresult = function(ev){
+    var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+    campo.value = t; if (ev.results.length && ev.results[ev.results.length - 1].isFinal) finale = t;
+  };
+  r.onerror = function(ev){ AV.err = ev.error || 'errore'; };
+  r.onend = function(){
+    AV.ascolta = false; AV.ric = null; avStato();
+    var t = (finale || campo.value || '').trim();
+    if (t) return avChiedi(t);
+    if (!AV.aperto) return;
+    if (AV.err === 'not-allowed' || AV.err === 'service-not-allowed') { avMostra('', null, 'Il microfono non è autorizzato per questa pagina: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); }
+    else avMostra('', null, 'Non ho sentito niente. Tocca il microfono e riprova.');
+  };
+  AV.err = ''; campo.value = '';
+  try { r.start(); AV.ascolta = true; } catch (e) { AV.ascolta = false; AV.ric = null; }
+  avStato();
+}
+/* sul telefono la tastiera copre il fondo dello schermo: sposto il pannello sopra la tastiera */
+function avTastiera(){
+  var p = $('#av'), vv = window.visualViewport;
+  if (!p || p.hidden || !vv) return;
+  var giu = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  p.style.bottom = giu > 40 ? giu + 'px' : '';
+  p.style.maxHeight = giu > 40 ? Math.round(vv.height * .92) + 'px' : '';
+}
+function avApri(){
+  var p = $('#av');
+  if (!p) {
+    p = h('div', { id:'av', role:'dialog', 'aria-label':'Assistente vocale' },
+      h('div', { class:'av-testa' }, h('strong', {}, 'Assistente'),
+        h('button', { type:'button', id:'av-voce', onclick:function(){ AV.muto = !AV.muto; try { localStorage.setItem('gusmeroli-av-muto', AV.muto ? '1' : '0'); } catch (e) {} if (AV.muto && window.speechSynthesis) speechSynthesis.cancel(); avStato(); } }, ''),
+        h('button', { type:'button', onclick:function(){ avChiudi(); } }, 'Chiudi')),
+      h('div', { class:'av-corpo', id:'av-corpo', 'aria-live':'polite' }),
+      h('form', { class:'av-riga', onsubmit:function(ev){ ev.preventDefault(); avSblocca(); avChiedi($('#av-campo').value); } },
+        h('input', { id:'av-campo', type:'text', enterkeyhint:'send', autocomplete:'off', autocapitalize:'sentences', 'aria-label':'Domanda' }),
+        h('button', { type:'button', id:'av-mic', class:'av-mic', onclick:avAscolta }, avIcona())));
+    document.body.appendChild(p);
+    if (window.visualViewport) { visualViewport.addEventListener('resize', avTastiera); visualViewport.addEventListener('scroll', avTastiera); }
+  }
+  AV.aperto = true; p.hidden = false; $('#av-apri').hidden = true;
+  avMostra('', null); avStato();
+  avAscolta();   /* un tocco solo: si apre e ascolta subito, dove il telefono lo permette */
+}
+function avChiudi(lasciaVoce){
+  var p = $('#av');
+  AV.aperto = false;
+  if (AV.ric) { try { AV.ric.abort(); } catch (e) {} }
+  if (!lasciaVoce && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (p) { p.hidden = true; p.style.bottom = ''; p.style.maxHeight = ''; }
+  avBottone();
+}
+/* il pulsante c'è solo per il gestore, dentro un'operazione aperta */
+function avBottone(){
+  var b = $('#av-apri'), si = !!(S.canEdit && S.op && S.status === 'ok');
+  if (!b) { if (!si) return; b = h('button', { id:'av-apri', type:'button', 'aria-label':'Assistente vocale: fai una domanda a voce', title:'Assistente vocale', onclick:avApri }, avIcona()); document.body.appendChild(b); }
+  if (!si && AV.aperto) return avChiudi();
+  b.hidden = !si || AV.aperto;
+}
+
+
 /* ---------- disegno ---------- */
 function vai(v){ v = ALIAS[v] || v; if (v === 'documenti' && S.view === 'documenti') S.percorsoDoc = ''; try { location.hash = v; } catch (e) {} S.view = v; render(); window.scrollTo(0, 0); }
 function render(){
   applicaRiservato();
   barraAnteprima();
   benvenuto();
+  avBottone();
   var sfondo = S.op && S.op.sfondo ? String(S.op.sfondo) : '';
   if (soc() && S.view !== 'documenti' && S.view !== 'prospetto') S.view = 'cassa';
   document.body.classList.add('vetro');
@@ -3305,7 +3688,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '8f9c0671f767';
+  var V = 'b16b49cb3fe6';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
