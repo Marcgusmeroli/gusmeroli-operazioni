@@ -70,8 +70,11 @@ function schermo(){
   var box = el('div', { class:'box' }, el('img', { src:'logo-bianco.png', alt:'Gusmeroli' }));
   Array.prototype.slice.call(arguments).forEach(function(c){ if (c) box.appendChild(c); });
   document.body.appendChild(el('div', { id:'accesso' }, box));
+  avvisaAssistente();
 }
-function togliSchermo(){ var s = document.getElementById('accesso'); if (s) s.remove(); }
+function togliSchermo(){ var s = document.getElementById('accesso'); if (s) s.remove(); avvisaAssistente(); }
+/* l'assistente vocale compare o sparisce quando cambia la schermata */
+function avvisaAssistente(){ setTimeout(function(){ try { if (window.GUSMEROLI_ASSISTENTE) window.GUSMEROLI_ASSISTENTE(); } catch (e) {} }, 0); }
 
 function schermoAccesso(messaggio){
   var email = el('input', { id:'acc-email', type:'email', required:true, autocomplete:'username' });
@@ -351,6 +354,7 @@ function schermoOperazioni(){
       el('span', { class:'hp-vai' }, svg(FRECCIA))) : null,
     griglia);
   document.body.appendChild(el('div', { id:'accesso', class:'pagina' }, pagina));
+  avvisaAssistente();
 }
 function apriSocieta(){
   var o = elenco.filter(function(x){ return x.id === SOC; })[0];
@@ -466,6 +470,22 @@ function dopoAccesso(sessione){
     }
     /* per il prospetto della società: i numeri di piano di ogni operazione (solo agli amministratori) */
     window.GUSMEROLI_OPERAZIONI = admin ? elenco.filter(function(o){ return o.id !== SOC; }) : [];
+    /* per l'assistente vocale, che è solo degli amministratori: sa chi è entrato e può leggere il dettaglio di tutte le operazioni.
+       Chi non è amministratore riceve un elenco vuoto, e comunque l'archivio non gli darebbe le righe degli altri. */
+    window.GUSMEROLI_ADMIN = admin;
+    window.GUSMEROLI_TUTTO = function(){
+      if (!admin) return Promise.resolve({});
+      var tutto = {}, da = 0, PASSO = 1000;
+      function pagina(){
+        return sb.from('voci').select('operazione,raccolta,id,dati').neq('raccolta', 'prospetto').order('operazione').order('raccolta').order('id').range(da, da + PASSO - 1).then(function(r){
+          if (r.error) throw errore(r.error);
+          (r.data || []).forEach(function(x){ var o = tutto[x.operazione] || (tutto[x.operazione] = {}); (o[x.raccolta] || (o[x.raccolta] = {}))[x.id] = x.dati; });
+          if ((r.data || []).length === PASSO) { da += PASSO; return pagina(); }
+          return tutto;
+        });
+      }
+      return pagina();
+    };
     var scelta = aperta();
     var o = elenco.filter(function(x){ return x.id === scelta; })[0];
     if (!o && !admin && elenco.length === 1) o = elenco[0];

@@ -1068,6 +1068,12 @@ body.vetro .task:last-child{border-bottom:0}
 #av .av-detto.si{opacity:.92;transform:none}
 #av-apri{transition:opacity .4s ease,transform .4s ease,background .3s}
 @media (min-width:821px){#av .av-detto{left:auto;right:170px;bottom:92px}}
+/* sulla pagina iniziale l'assistente sta sopra l'elenco delle operazioni */
+body.av-casa #av-apri{z-index:70;bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+body.av-casa #av{z-index:71;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+body.av-casa #av .av-x{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+body.av-casa #av .av-tasto{bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+body.av-casa #av .av-detto{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){#av .av-sfera i,#av .av-sfera b,#av::before,#av::after,#av .av-sfera::after{animation-duration:20s!important}}
 @media (min-width:821px){#av-apri{left:auto;right:18px;bottom:64px}}
 </style>
@@ -1098,8 +1104,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=4699dd8bf81e"></script>
-<script src="archivio.js?v=4699dd8bf81e"></script>
+<script src="config.js?v=7a5a4b1bceff"></script>
+<script src="archivio.js?v=7a5a4b1bceff"></script>
 <script>
 (function(){
 'use strict';
@@ -3511,7 +3517,7 @@ function avRisposta(domanda){
   var q = avNorm(domanda), w = avParole(q), wt = avParole(q, true);
   function c(re){ return re.test(q); }
   if (!q) return { testo:'Non ho sentito niente. Riprova.' };
-  if (!S.op) return { testo:'I dati non sono ancora arrivati. Riprova tra un momento.' };
+  if (!S.op) return { testo:'Qui non ho un’operazione aperta e in questo momento non riesco a collegarmi. Riprova tra poco.', incerta:true };
   var op = S.op, og = oggi();
   if (c(/\b(aiuto|cosa posso chieder|cosa sai fare|cosa puoi fare|esempi)\b/))
     return { testo:'Puoi chiedermi a che punto siamo, le prossime scadenze, quanto è stato pagato e quanto resta, il prossimo versamento, l’utile atteso, il rendimento, l’avanzamento dei lavori, i rischi, l’ultimo aggiornamento, oppure di trovare un documento.' };
@@ -3775,11 +3781,15 @@ function avChiama(corpo, attesa){
   }).then(function(r){ if (!r.ok) throw new Error('ponte ' + r.status); return r.json(); })
     .then(function(d){ clearTimeout(t); if (d && d.errore && !d.testo) throw new Error(d.errore); return d; }, function(e){ clearTimeout(t); throw e; });
 }
+function avCasa(){ var x = document.getElementById('accesso'); return !!(x && x.querySelector('.hp-griglia')); }
 function avDaPonte(d){
   d = d || {};
   var r = { testo:String(d.testo || 'Non ho ricevuto risposta.').replace(/\*+/g, '').replace(/https?:\/\/\S+/g, '').trim(),
             link:Array.isArray(d.elementi) ? d.elementi.filter(function(x){ return x && httpUrl(x.link); }) : [], memo:d.memo || '' };
-  if (Array.isArray(d.attesa) && d.attesa.length) { r.attesa = d.attesa; AV.attesa = d.attesa; }
+  var att = Array.isArray(d.attesa) ? d.attesa : [];
+  /* dalla pagina iniziale non c'è un'operazione aperta: le modifiche all'app non si fanno da lì */
+  if (avCasa() && att.some(function(a){ return a && a.tipo === 'app'; })) { att = []; r.testo = 'Per fare questa modifica apri prima l’operazione interessata, poi dimmelo di nuovo.'; }
+  if (att.length) { r.attesa = att; AV.attesa = att; }
   return r;
 }
 function avErrorePonte(e){
@@ -3802,10 +3812,69 @@ function avTutte(){
     '(nome | stato | fase | capitale previsto | ricavi previsti | margine previsto | compenso | date | investitori)\n' + righe.join('\n') +
     '\nTOTALI: capitale ' + e(cap) + ', ricavi ' + e(ric) + ', margine ' + e(ric - cap) + '.\n';
 }
+/* Il dettaglio di TUTTE le operazioni, letto dall'archivio (solo amministratori) e tenuto due minuti:
+   così l'assistente risponde su qualsiasi operazione da qualsiasi pagina, anche da quella iniziale. */
+var AV_TUTTO = { quando:0, testo:'' };
+function avDettagli(){
+  if (!window.GUSMEROLI_TUTTO) return Promise.resolve('');
+  if (Date.now() - AV_TUTTO.quando < 120000 && AV_TUTTO.per === (S.op && !document.getElementById('accesso') ? S.op.nome : '')) return Promise.resolve(AV_TUTTO.testo);
+  return window.GUSMEROLI_TUTTO().then(function(tutto){
+    var aperta = S.op && !document.getElementById('accesso') ? S.op.nome : '';
+    AV_TUTTO.per = aperta;
+    var pezzi = Object.keys(tutto).map(function(id){ try { return avBlocco(id, tutto[id], aperta); } catch (x) { return ''; } }).filter(Boolean);
+    AV_TUTTO = { quando:Date.now(), per:aperta, testo: pezzi.length ? '\nDETTAGLIO DI OGNI OPERAZIONE (letto adesso dall’archivio; oggi è ' + oggi() + '). Usalo per rispondere su qualsiasi operazione, anche se Marco è in un’altra pagina. Se una società compare in più operazioni e Marco chiede quanto deve versare, rispondi operazione per operazione e poi dai il totale.\n' + pezzi.join('\n') : '' };
+    return AV_TUTTO.testo;
+  }, function(){ return AV_TUTTO.testo; });
+}
+function avBlocco(id, d, aperta){
+  function lista(r){ var o = d[r] || {}; return Object.keys(o).map(function(k){ return Object.assign({ id:k }, o[k]); }); }
+  function e(n){ return Math.round(Number(n) || 0) + ' €'; }
+  function perData(a, b){ return String(a || '9999').localeCompare(String(b || '9999')); }
+  var op = lista('op')[0] || {}, og = oggi(), mov = lista('movimenti'), righe = [];
+  if (!op.nome) return '';
+  if (op.tipo === 'societa') {
+    var daPag = mov.filter(function(m){ return m.stato === 'da-pagare' && m.verso !== 'entrata'; }).sort(function(a, b){ return perData(a.scadenza || a.data, b.scadenza || b.data); });
+    if (!daPag.length) return '';
+    return '=== SOCIETÀ Gusmeroli S.R.L. (spese generali, non di una singola operazione) ===\nDa pagare: ' + daPag.slice(0, 25).map(function(m){
+      return (m.controparte || m.descrizione || 'spesa') + ' ' + e(m.importo) + (m.scadenza ? ' entro ' + m.scadenza + (m.scadenza < og ? ' (SCADUTA)' : '') : ''); }).join('; ') + '. Totale ' + e(daPag.reduce(function(s, m){ return s + (Number(m.importo) || 0); }, 0)) + '.';
+  }
+  if (op.nome === aperta) return '';   /* quella aperta ha già il suo dettaglio completo più sopra */
+  var parti = Array.isArray(op.parti) ? op.parti : [], budget = Array.isArray(op.budget) ? op.budget : [];
+  var pag = 0, dap = 0, perSoc = {}, perVoce = {};
+  mov.forEach(function(m){
+    var v = Number(m.importo) || 0;
+    if (m.tipo === 'versamento') { perSoc[m.societa || '_'] = (perSoc[m.societa || '_'] || 0) + v; return; }
+    var pv = perVoce[m.voce || '_'] || (perVoce[m.voce || '_'] = { p:0, d:0 });
+    if (m.stato === 'pagato') { pag += v; pv.p += v; if (m.intestata) perSoc[m.intestata] = (perSoc[m.intestata] || 0) + v; } else { dap += v; pv.d += v; }
+  });
+  righe.push('=== OPERAZIONE ' + op.nome + ' (' + [op.citta, op.zona].filter(Boolean).join(', ') + '), stato: ' + (op.stato || '') + ' ===');
+  if (op.descrizione) righe.push(String(op.descrizione).slice(0, 400));
+  righe.push('Numeri: rivendita prevista ' + e(op.rivendita) + '; costi a piano ' + e(budget.reduce(function(s, b){ return s + (Number(b.previsto) || 0); }, 0)) + '; spese pagate ' + e(pag) + '; spese da pagare ' + e(dap) + '; vendita prevista ' + (op.dataVenditaPrevista || 'non fissata') + '.');
+  if (budget.length) righe.push('Voci di costo: ' + budget.map(function(b){ var pv = perVoce[b.id] || { p:0, d:0 }; return b.voce + ' previsto ' + e(b.previsto) + (pv.p || pv.d ? ' (pagato ' + e(pv.p) + ', da pagare ' + e(pv.d) + ')' : ''); }).join('; ') + '.');
+  var cassa = lista('cassa').filter(function(t){ return t.stato !== 'versato'; }).sort(function(a, b){ return perData(a.data, b.data); });
+  if (parti.length) righe.push('Versamenti società per società:\n' + parti.map(function(x){
+    var q = (Number(x.quota) || 0) / 100, resta = 0;
+    var poi = cassa.map(function(t){ var imp = (Number(t.importo) || 0) * q; resta += imp; return t.titolo + ' entro ' + (t.data || 'data da fissare') + (t.data && t.data < og ? ' (SCADUTO)' : '') + ': ' + e(imp); });
+    return '- ' + x.nome + ' (' + (x.quota || 0) + '%' + (x.rappresentante ? ', ' + x.rappresentante : '') + '): già versati ' + e(perSoc[x.id] || 0) + '; da versare: ' + (poi.length ? poi.join('; ') + '; totale ancora da versare ' + e(resta) : 'niente') + '.'; }).join('\n'));
+  var fasi = lista('fasi'), inCorso = fasi.filter(function(f){ return f.stato === 'in-corso'; })[0];
+  if (fasi.length) righe.push('Fasi: ' + fasi.filter(function(f){ return f.stato === 'fatto'; }).length + ' fatte su ' + fasi.length + (inCorso ? '; in corso «' + inCorso.titolo + '»' + (inCorso.fine ? ' fino al ' + inCorso.fine : '') : '') + '.');
+  var az = lista('azioni'), aperte = az.filter(function(a){ return a.stato !== 'fatto'; }).sort(function(a, b){ return perData(a.scadenza, b.scadenza); });
+  if (az.length) righe.push('Attività: ' + (az.length - aperte.length) + ' fatte, ' + aperte.length + ' da fare. Le prossime: ' + aperte.slice(0, 14).map(function(a){
+    return a.titolo + (a.scadenza ? ' entro ' + a.scadenza + (a.scadenza < og ? ' (IN RITARDO)' : '') : '') + (a.chi ? ', ' + a.chi : ''); }).join('; ') + '.');
+  var spese = mov.filter(function(m){ return m.tipo !== 'versamento' && m.stato !== 'pagato'; });
+  if (spese.length) righe.push('Spese da pagare: ' + spese.slice(0, 15).map(function(m){ return (m.descrizione || '') + (m.controparte ? ' (' + m.controparte + ')' : '') + ' ' + e(m.importo) + (m.scadenza ? ' entro ' + m.scadenza : ''); }).join('; ') + '.');
+  var lav = lista('lavori'); if (lav.length) righe.push('Lavorazioni: ' + lav.map(function(l){ return l.titolo + ' ' + (Number(l.avanzamento) || 0) + '%' + (l.impresa ? ' (' + l.impresa + ')' : ''); }).join('; ') + '.');
+  var dec = lista('decisioni').filter(function(x){ return x.stato !== 'approvata' && x.stato !== 'chiusa'; }); if (dec.length) righe.push('Decisioni aperte: ' + dec.map(function(x){ return x.titolo + (x.scadenza ? ' entro ' + x.scadenza : ''); }).join('; ') + '.');
+  var ris = lista('rischi').filter(function(x){ return x.stato !== 'chiuso'; }); if (ris.length) righe.push('Rischi aperti: ' + ris.map(function(x){ return x.titolo; }).join('; ') + '.');
+  var dia = lista('diario').sort(function(a, b){ return perData(b.data, a.data); }); if (dia.length) righe.push('Ultimo aggiornamento (' + (dia[0].data || '') + '): ' + dia[0].titolo + '. ' + String(dia[0].testo || '').replace(/\s+/g, ' ').slice(0, 260));
+  var doc = lista('documenti'); if (doc.length) righe.push('Documenti (' + doc.length + '): ' + doc.slice(0, 40).map(function(x){ return x.titolo; }).join('; ') + '.');
+  return righe.join('\n');
+}
 /* prima l'elenco di tutte le operazioni (vale in ogni pagina), poi il dettaglio della pagina aperta */
 function avContesto(){ var t = ''; try { t = avTutte(); } catch (x) {} return t + avContestoPagina(); }
 function avContestoPagina(){
   try {
+    if (!S.op || document.getElementById('accesso')) return 'PAGINA APERTA ORA: la pagina iniziale con l’elenco delle operazioni, nessuna operazione aperta. Rispondi usando l’elenco e i dettagli di tutte le operazioni. Per modificare dati (segnare un’attività, registrare una spesa, pubblicare un aggiornamento) Marco deve prima aprire l’operazione interessata: se lo chiede da qui, diglielo.\n';
     if (soc()) {
       var dsoc = 'PAGINA APERTA ORA: area Società di Gusmeroli S.R.L. (movimenti, prospetto, documenti societari). Documenti: ' + docValidi().slice(0, 80).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + (d.sotto ? '/' + d.sotto : '') + ')'; }).join('; ');
       if (!S.mov.length) return dsoc;
@@ -3887,6 +3956,7 @@ function avRemoto(giro, corpo, riserva){
 function avConferma(si){
   var azioni = AV.attesa; AV.attesa = null;
   if (!azioni) return;
+  AV_TUTTO.quando = 0;
   if (!si) { AV.storia.push({ q:'Annulla', r:{ testo:'Annullato, non ho fatto niente.' } }); avDisegna(); avParla('Annullato.'); return; }
   var giro = { q:'Conferma', r:{ testo:'Lo faccio…', inCorso:true } };
   AV.storia.push(giro);
@@ -3943,7 +4013,8 @@ function avChiedi(testo){
     });
   }
   var r;
-  try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
+  if (avCasa()) r = { testo:'In questo momento non riesco a collegarmi. Riprova tra poco.', incerta:true };
+  else try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
   /* cambia sezione e resta acceso: si continua a parlare mentre si guarda la pagina */
   if (r.apri) { vai(r.apri); AV.storia.push({ q:testo, r:{ testo:'Ho aperto la sezione ' + r.apri + '.' } }); avDisegna(); avParla(r.testo); return; }
   /* le regole locali rispondono da sole soltanto quando chiedi espressamente un documento («trova…», «apri…», «dov'è…»):
@@ -3954,7 +4025,10 @@ function avChiedi(testo){
     var prima = AV.storia.slice(-10).map(function(x){ return { q:x.q, r:x.r.testo, memo:x.r.memo || '' }; });
     var giro = { q:testo, r:{ testo:'Ci penso…', inCorso:true } };
     AV.storia.push(giro); if (AV.storia.length > 40) AV.storia.shift();
-    return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() }, comando || (r.docs && r.docs.length) || r.vai ? null : r);
+    AV.occupato = true; avDisegna(); avStato();
+    return avDettagli().then(function(det){
+      return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() + det }, comando || (r.docs && r.docs.length) || r.vai ? null : r);
+    });
   }
   if (comando && r.incerta) r = { testo:'Questo comando ha bisogno del collegamento a Gemini, che ora non è attivo. Per ora rispondo sui dati dell’operazione.' };
   AV.storia.push({ q:testo, r:r }); if (AV.storia.length > 40) AV.storia.shift();
@@ -4022,7 +4096,7 @@ function avApri(){
   }
   clearTimeout(AV.esce); AV.aperto = true; p.hidden = false; p.classList.remove('scrive', 'esce'); $('#av-apri').hidden = true;
   /* la conversazione resta in memoria anche se chiudi e riapri: riparte da zero dopo mezz'ora di silenzio o cambiando operazione */
-  var chi = S.op ? S.op.id : '';
+  var chi = S.op ? S.op.nome : 'casa';
   if (AV.dove !== chi || Date.now() - (AV.ultima || 0) > 30 * 60000) AV.storia = [];
   AV.dove = chi; AV.attesa = null;
   avDisegna(); avStato();
@@ -4038,11 +4112,16 @@ function avChiudi(lasciaVoce){
 }
 /* il pulsante c'è solo per il gestore, dentro un'operazione aperta */
 function avBottone(){
-  var b = $('#av-apri'), si = !!(S.canEdit && S.op && S.status === 'ok');
+  /* solo gli amministratori (Marco e Michel). In casa = la pagina iniziale con l'elenco delle operazioni */
+  var b = $('#av-apri'), schermata = document.getElementById('accesso'), casa = !!(schermata && schermata.querySelector('.hp-griglia'));
+  var admin = window.GUSMEROLI_ADMIN === true || (window.GUSMEROLI_ADMIN === undefined && S.canEdit);
+  var si = !!(admin && (casa || (!schermata && S.canEdit && S.op && S.status === 'ok')));
+  document.body.classList.toggle('av-casa', casa);
   if (!b) { if (!si) return; b = h('button', { id:'av-apri', type:'button', 'aria-label':'Assistente vocale: fai una domanda a voce', title:'Assistente vocale', onclick:avApri }, avIcona()); document.body.appendChild(b); }
   if (!si && AV.aperto) return avChiudi();
   b.hidden = !si || AV.aperto;
 }
+window.GUSMEROLI_ASSISTENTE = function(){ avBottone(); };
 
 
 /* ---------- disegno ---------- */
@@ -4131,7 +4210,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '4699dd8bf81e';
+  var V = '7a5a4b1bceff';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
