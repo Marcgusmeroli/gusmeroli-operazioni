@@ -937,43 +937,67 @@ body.vetro .task:last-child{border-bottom:0}
   body.vetro table{padding:6px 16px}
 }
 @media (prefers-reduced-motion:reduce){ body.vetro *{transition:none!important} }
-/* assistente vocale (solo gestore) */
-#av-apri{position:fixed;z-index:58;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;padding:0;border:1px solid rgba(255,255,255,.3);background:rgba(11,11,11,.82);color:#F4EFE6;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s,color .2s}
+/* assistente vocale (solo gestore): niente testo, una sfera di luce che ascolta, pensa e parla */
+#av-apri{position:fixed;z-index:58;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;padding:0;border:1px solid rgba(255,255,255,.3);background:rgba(11,11,11,.82);color:#F4EFE6;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #av-apri:hover{background:#C9A96A;color:#141414}
 #av-apri svg,#av svg.av-i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#av{position:fixed;z-index:61;left:0;right:0;bottom:0;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;background:#0B0B0B;color:#F4EFE6;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -12px 40px rgba(0,0,0,.45);font-family:var(--sans)}
+#av{position:fixed;z-index:61;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;padding:70px 18px calc(34px + env(safe-area-inset-bottom,0px));color:#F4EFE6;
+  background:linear-gradient(to top,rgba(5,5,5,.94) 0%,rgba(5,5,5,.8) 45%,rgba(5,5,5,.5) 100%);-webkit-backdrop-filter:blur(16px) saturate(1.1);backdrop-filter:blur(16px) saturate(1.1);animation:av-entra .35s ease-out}
 #av[hidden],#av-apri[hidden]{display:none}
-#av .av-testa{display:flex;align-items:center;gap:8px;padding:14px 16px 6px}
-#av .av-testa strong{flex:1;font-family:var(--serif);font-weight:400;font-size:21px}
-#av .av-testa button{height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:15px;cursor:pointer}
-#av .av-corpo{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 16px 12px}
-#av .av-q{margin:6px 0 4px;font-size:14px;color:#B5AD9C}
-#av .av-r{margin:0;font-family:var(--serif);font-size:20px;line-height:1.35;white-space:pre-line}
-#av .av-giro{margin-bottom:18px}
-#av .av-attesa{color:#B5AD9C;animation:av-fiato 1.4s ease-in-out infinite}
-@keyframes av-fiato{50%{opacity:.45}}
-#av .av-link{display:flex;flex-direction:column;gap:2px;max-width:100%;padding:9px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#1A1815;color:#F4EFE6;text-decoration:none;font-family:var(--serif);font-size:16px;overflow-wrap:anywhere}
+@keyframes av-entra{from{opacity:0}}
+/* il bagliore sul bordo basso dello schermo, che cambia con lo stato */
+#av::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-90px;height:220px;border-radius:50%;pointer-events:none;filter:blur(46px);opacity:.5;transition:opacity .5s,transform .5s;
+  background:linear-gradient(90deg,#8A6A2C,#F3DDAA 30%,#FFF6E0 50%,#D9B56E 70%,#8A6A2C);background-size:200% 100%;animation:av-scorre 7s linear infinite}
+#av[data-stato=ascolta]::before{opacity:.95;transform:scaleY(1.25)}
+#av[data-stato=parla]::before{opacity:.8;animation-duration:3s}
+#av[data-stato=pensa]::before{opacity:.6;animation-duration:1.6s}
+@keyframes av-scorre{to{background-position:200% 0}}
+#av .av-x{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#F4EFE6;font-size:26px;line-height:1;cursor:pointer}
+#av .av-tasto{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#B5AD9C;display:flex;align-items:center;justify-content:center;cursor:pointer}
+/* la sfera: tre strati di luce che ruotano uno sull'altro */
+#av .av-sfera{position:relative;flex:none;width:min(58vw,250px);aspect-ratio:1;margin:auto 0 6vh;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transform:scale(calc(var(--s,.82) + var(--colpo,0)));transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s;opacity:.6;outline:none}
+#av .av-sfera i{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+#av .av-sfera i:nth-child(1){inset:0;filter:blur(16px);background:conic-gradient(from 0deg,#B8893A,#FFF1CF,#6E4F16,#EBCB89,#3A2A0C,#F6E2B4,#B8893A);animation:av-gira 10s linear infinite}
+#av .av-sfera i:nth-child(2){inset:9%;filter:blur(12px);background:conic-gradient(from 140deg,#FFF7E6,rgba(0,0,0,0) 28%,#D2A657 52%,rgba(0,0,0,0) 78%,#FFF7E6);animation:av-gira 6.5s linear infinite reverse}
+#av .av-sfera i:nth-child(3){inset:27%;filter:blur(9px);background:radial-gradient(circle,#FFFFFF 0%,#FBE9C0 42%,rgba(251,233,192,0) 72%);animation:av-respira 3.4s ease-in-out infinite}
+#av .av-sfera::after{content:"";position:absolute;inset:4%;border-radius:50%;border:1px solid rgba(255,240,205,.5);opacity:0;pointer-events:none}
+@keyframes av-gira{to{transform:rotate(360deg)}}
+@keyframes av-respira{50%{transform:scale(1.22);opacity:.75}}
+@keyframes av-onda{0%{transform:scale(.9);opacity:.75}100%{transform:scale(1.75);opacity:0}}
+@keyframes av-voce{0%,100%{transform:scale(.95)}18%{transform:scale(1.2)}34%{transform:scale(1.02)}52%{transform:scale(1.32)}70%{transform:scale(1.06)}86%{transform:scale(1.24)}}
+#av[data-stato=ascolta] .av-sfera{--s:1.06;opacity:1}
+#av[data-stato=ascolta] .av-sfera i:nth-child(3){animation-duration:1.15s}
+#av[data-stato=ascolta] .av-sfera::after{animation:av-onda 1.5s ease-out infinite}
+#av[data-stato=pensa] .av-sfera{--s:.66;opacity:.95}
+#av[data-stato=pensa] .av-sfera i:nth-child(1){animation-duration:1.5s}
+#av[data-stato=pensa] .av-sfera i:nth-child(2){animation-duration:1.1s}
+#av[data-stato=parla] .av-sfera{--s:.98;opacity:1}
+#av[data-stato=parla] .av-sfera i:nth-child(1){animation-duration:4s}
+#av[data-stato=parla] .av-sfera i:nth-child(3){animation:av-voce .95s ease-in-out infinite}
+/* il poco che resta da vedere: cosa confermare, i documenti trovati */
+#av .av-corpo{width:100%;max-width:460px;max-height:44vh;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;position:relative}
+#av .av-corpo:empty{display:none}
+#av .av-r{margin:0;font-family:var(--serif);font-size:19px;line-height:1.35;white-space:pre-line;text-align:center}
+#av .av-link{display:flex;flex-direction:column;gap:2px;max-width:100%;padding:9px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(26,24,21,.85);color:#F4EFE6;text-decoration:none;font-family:var(--serif);font-size:16px;overflow-wrap:anywhere}
 #av .av-link small{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#C9A96A}
-#av .av-conf{margin-top:12px;padding:12px 14px;border-radius:12px;background:#1A1815}
-#av .av-cosa{margin:0;font-family:var(--serif);font-size:17px;color:#C9A96A}
-#av .av-bozza{margin:8px 0 0;font-size:15px;line-height:1.45;white-space:pre-line;color:#E6DFD1;max-height:38vh;overflow:auto}
+#av .av-conf{padding:14px 16px;border-radius:16px;background:rgba(26,24,21,.9);border:1px solid rgba(201,169,106,.35)}
+#av .av-cosa{margin:0 0 4px;font-family:var(--serif);font-size:18px;color:#F1DDAE}
+#av .av-bozza{margin:6px 0 0;font-size:15px;line-height:1.45;white-space:pre-line;color:#E6DFD1;max-height:22vh;overflow:auto}
 #av .av-si-no{display:flex;gap:10px;margin-top:12px}
-#av .av-si-no button{flex:1;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:17px;cursor:pointer}
+#av .av-si-no button{flex:1;min-height:46px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:17px;cursor:pointer}
 #av .av-si-no .av-si{background:#C9A96A;border-color:#C9A96A;color:#141414}
-#av .av-nuova{display:block;margin:4px 0 0;padding:6px 0;border:0;background:transparent;color:#B5AD9C;font-family:var(--serif);font-size:15px;text-decoration:underline;cursor:pointer}
-#av .av-nota{margin:8px 0 0;font-size:14px;color:#C9A96A}
-#av .av-docs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#av .av-sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#av .av-sugg button,#av .av-vai{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#F4EFE6;font-family:var(--serif);font-size:15px;cursor:pointer;text-align:left}
-#av .av-vai{margin-top:12px;border-color:#C9A96A;color:#C9A96A}
-#av .av-riga{display:flex;align-items:center;gap:10px;padding:10px 16px 14px}
-#av .av-riga input{flex:1;min-width:0;height:48px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:#1A1815;color:#F4EFE6;font-family:var(--sans);font-size:17px}
+#av .av-nota{margin:0;font-size:15px;color:#C9A96A;text-align:center}
+#av .av-docs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#av .av-vai{align-self:center;min-height:40px;padding:6px 18px;border-radius:999px;border:1px solid #C9A96A;background:transparent;color:#C9A96A;font-family:var(--serif);font-size:16px;cursor:pointer}
+#av .av-riga{display:none;width:100%;max-width:460px;position:relative}
+#av.scrive .av-riga{display:block}
+#av.scrive .av-tasto{display:none}
+#av.scrive .av-sfera{width:min(34vw,150px);margin-bottom:0}
+#av .av-riga input{width:100%;height:50px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(26,24,21,.9);color:#F4EFE6;font-family:var(--sans);font-size:17px}
 #av .av-riga input::placeholder{color:#8C8576}
-#av .av-mic{flex:none;width:56px;height:56px;border-radius:50%;padding:0;border:0;background:#C9A96A;color:#141414;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#av .av-mic.on{background:#F4EFE6;animation:av-polso 1.2s ease-in-out infinite}
-@keyframes av-polso{0%,100%{box-shadow:0 0 0 0 rgba(244,239,230,.5)}50%{box-shadow:0 0 0 12px rgba(244,239,230,0)}}
-@media (prefers-reduced-motion:reduce){#av .av-mic.on{animation:none}}
-@media (min-width:821px){#av-apri{left:auto;right:18px;bottom:64px}#av{left:auto;right:18px;bottom:18px;width:430px;border-radius:18px;max-height:70vh}}
+@media (prefers-reduced-motion:reduce){#av .av-sfera i,#av::before,#av .av-sfera::after{animation-duration:20s!important}}
+@media (min-width:821px){#av-apri{left:auto;right:18px;bottom:64px}}
 </style>
 
 </head>
@@ -1002,8 +1026,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=18ca937b7d1f"></script>
-<script src="archivio.js?v=18ca937b7d1f"></script>
+<script src="config.js?v=76f7cc311499"></script>
+<script src="archivio.js?v=76f7cc311499"></script>
 <script>
 (function(){
 'use strict';
@@ -3497,16 +3521,21 @@ function avVoce(t){
 }
 function avParla(t){
   var ss = window.speechSynthesis;
-  if (!ss || AV.muto || !window.SpeechSynthesisUtterance) return setTimeout(avRiprendi, 400);
+  if (!ss || !window.SpeechSynthesisUtterance) return setTimeout(avRiprendi, 400);
   try {
     ss.cancel();
     var u = new SpeechSynthesisUtterance(avVoce(t)), voci = (ss.getVoices() || []).filter(function(v){ return /^it/i.test(v.lang || ''); });
     u.lang = 'it-IT'; u.rate = 1.03;
     if (voci.length) u.voice = voci.filter(function(v){ return /alice|federica|emma|google/i.test(v.name); })[0] || voci[0];
-    u.onend = function(){ setTimeout(avRiprendi, 250); };
+    var fine = function(){ if (AV.frase !== u) return; AV.frase = null; AV.parla = false; avStato(); setTimeout(avRiprendi, 250); };
+    u.onend = fine; u.onerror = fine;
+    /* a ogni parola la sfera ha un piccolo sussulto, come se seguisse la voce */
+    u.onboundary = function(){ var b = $('#av-mic'); if (!b) return; b.style.setProperty('--colpo', '.07'); setTimeout(function(){ b.style.setProperty('--colpo', '0'); }, 110); };
+    AV.frase = u; AV.parla = true; avStato();
     ss.speak(u);
-  } catch (e) {}
+  } catch (e) { AV.parla = false; avStato(); }
 }
+function avZitto(){ AV.frase = null; AV.parla = false; if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} } }
 /* sessione a voce: finita la risposta il microfono si riaccende da solo, finché rispondi; col silenzio va in pausa */
 function avRiprendi(){ if (AV.aperto && AV.aVoce && !AV.ascolta && !AV.occupato) avAscolta(true); }
 /* l'iPhone lascia parlare la pagina solo dopo un tocco: al primo tocco pronuncio una frase vuota, da lì in poi la voce è libera */
@@ -3516,11 +3545,13 @@ function avSblocca(){
   try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'it-IT'; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) {}
 }
 function avIcona(){ var s = sv('svg', { class:'av-i', viewBox:'0 0 24 24', 'aria-hidden':'true' }); s.appendChild(sv('path', { d:AV_MIC })); return s; }
+/* lo stato si vede dalla sfera: ferma, in ascolto, al lavoro, mentre parla */
 function avStato(){
-  var m = $('#av-mic'), v = $('#av-voce');
-  if (m) { m.classList.toggle('on', AV.ascolta); m.setAttribute('aria-label', AV.ascolta ? 'Sto ascoltando: tocca per fermare' : 'Parla'); }
-  if (v) v.textContent = AV.muto ? 'Voce spenta' : 'Voce accesa';
-  var campo = $('#av-campo'); if (campo) campo.placeholder = AV.occupato ? 'Ci sto lavorando…' : AV.ascolta ? 'Ti ascolto…' : 'Scrivi o detta la domanda';
+  var p = $('#av'), b = $('#av-mic'); if (!p) return;
+  var s = AV.occupato ? 'pensa' : AV.ascolta ? 'ascolta' : AV.parla ? 'parla' : 'fermo';
+  p.setAttribute('data-stato', s);
+  if (b) b.setAttribute('aria-label', { pensa:'Ci sto lavorando', ascolta:'Ti ascolto: tocca per fermare', parla:'Sto rispondendo: tocca per interrompere e parlare', fermo:'Tocca e parla' }[s]);
+  var campo = $('#av-campo'); if (campo) campo.placeholder = AV.occupato ? 'Ci sto lavorando…' : 'Scrivi la domanda';
 }
 /* ---------- ponte verso Drive e posta (Apps Script nel Google di Marco, con Gemini) ----------
    Le domande sui dati dell'operazione restano qui, con le regole. Al ponte vanno i comandi su Drive e posta
@@ -3618,31 +3649,24 @@ function avConferma(si){
           function(e){ if (window.console) console.error(e); return { testo:(fatte.length ? 'Fatto solo in parte: ' + fatte.join('; ') + '. ' : '') + 'Il resto non sono riuscito a salvarlo nell’app: riprova.' }; })
   .then(function(r){ giro.r = r; AV.occupato = false; avDisegna(); avStato(); avParla(r.testo); });
 }
-/* la sessione: tutte le domande e le risposte restano in fila, l'ultima in vista */
+/* sullo schermo resta solo quello che la voce non può dare: cosa c'è da confermare e i documenti trovati.
+   La risposta scritta compare soltanto dove il dispositivo non sa parlare. */
 function avDisegna(nota){
   var corpo = $('#av-corpo'); if (!corpo) return;
+  var x = AV.storia[AV.storia.length - 1], r = x && !x.r.inCorso ? x.r : null, parla = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
   corpo.replaceChildren();
-  if (!AV.storia.length) appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + (avPonte() ? ': puoi farmi qualsiasi domanda, o dirmi cosa segnare e registrare.' : '.')),
-    h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?'])
-      .concat(avPonte() ? ['Cosa devo fare questa settimana?', 'Riassumimi la situazione'] : ['Prossimo versamento']).map(function(t){
-      return h('button', { type:'button', onclick:function(){ avSblocca(); AV.aVoce = false; avChiedi(t); } }, t); }))]);
-  else appendAll(corpo, [AV.storia.map(function(x, i){
-    var r = x.r, ultimo = i === AV.storia.length - 1;
-    return h('div', { class:'av-giro' }, h('p', { class:'av-q' }, x.q), h('p', { class:'av-r' + (r.inCorso ? ' av-attesa' : '') }, r.testo),
-      r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.map(pulsanteDoc)) : null,
-      r.link && r.link.length ? h('div', { class:'av-docs' }, r.link.map(function(e){
-        return h('a', { class:'av-link', href:e.link, target:'_blank', rel:'noopener' }, h('small', {}, e.tipo === 'mail' ? 'Mail' : e.tipo === 'cartella' ? 'Cartella' : 'File'), h('span', {}, e.nome)); })) : null,
-      r.attesa ? h('div', { class:'av-conf' }, r.attesa.map(function(a){
-          return [h('p', { class:'av-cosa' }, a.frase || 'Azione da confermare'), a.testo ? h('p', { class:'av-bozza' }, a.testo) : null]; }),
-        ultimo && AV.attesa === r.attesa ? h('div', { class:'av-si-no' },
-          h('button', { type:'button', class:'av-si', onclick:function(){ avSblocca(); avConferma(true); } }, r.attesa.some(function(a){ return a.tipo === 'invia_mail'; }) ? 'Invia' : 'Conferma'),
-          h('button', { type:'button', onclick:function(){ avConferma(false); } }, 'Annulla')) : null) : null,
-      r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null);
-  }), AV.occupato ? null : h('button', { type:'button', class:'av-nuova', onclick:function(){ AV.storia = []; AV.attesa = null; if (window.speechSynthesis) speechSynthesis.cancel(); avDisegna(); } }, 'Nuova sessione')]);
+  if (r) appendAll(corpo, [
+    parla ? null : h('p', { class:'av-r' }, r.testo),
+    r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.slice(0, 6).map(pulsanteDoc)) : null,
+    r.link && r.link.length ? h('div', { class:'av-docs' }, r.link.slice(0, 6).map(function(e){
+      return h('a', { class:'av-link', href:e.link, target:'_blank', rel:'noopener' }, h('small', {}, e.tipo === 'mail' ? 'Mail' : e.tipo === 'cartella' ? 'Cartella' : 'File'), h('span', {}, e.nome)); })) : null,
+    r.attesa && AV.attesa === r.attesa ? h('div', { class:'av-conf' }, r.attesa.map(function(a){
+        return [h('p', { class:'av-cosa' }, a.frase || 'Azione da confermare'), a.testo ? h('p', { class:'av-bozza' }, a.testo) : null]; }),
+      h('div', { class:'av-si-no' },
+        h('button', { type:'button', class:'av-si', onclick:function(){ avSblocca(); avConferma(true); } }, r.attesa.some(function(a){ return a.tipo === 'invia_mail'; }) ? 'Invia' : 'Conferma'),
+        h('button', { type:'button', onclick:function(){ avConferma(false); } }, 'Annulla'))) : null,
+    r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null]);
   if (nota) corpo.appendChild(h('p', { class:'av-nota' }, nota));
-  var giri = corpo.querySelectorAll('.av-giro');
-  if (nota || !giri.length) corpo.scrollTop = nota ? corpo.scrollHeight : 0;
-  else corpo.scrollTop = Math.max(0, giri[giri.length - 1].offsetTop - corpo.offsetTop - 4);
 }
 function avChiedi(testo){
   testo = String(testo || '').trim();
@@ -3677,8 +3701,8 @@ function avAscolta(daSolo){
   daSolo = daSolo === true;
   if (AV.occupato) return;
   if (!daSolo && AV.ascolta && AV.ric) { AV.aVoce = false; try { AV.ric.stop(); } catch (e) {} return; }
-  if (!daSolo) { if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} } avSblocca(); }
-  if (!R) { AV.aVoce = false; if (!daSolo) { avDisegna('Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); } return; }
+  if (!daSolo) { avZitto(); avSblocca(); }
+  if (!R) { AV.aVoce = false; if (!daSolo) { avScrivi('Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); } return; }
   var r = AV.ric = new R(), finale = '';
   r.lang = 'it-IT'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   r.onresult = function(ev){
@@ -3692,9 +3716,9 @@ function avAscolta(daSolo){
     if (t) { AV.aVoce = true; return avChiedi(t); }
     AV.aVoce = false;
     if (!AV.aperto) return;
-    if (daSolo || AV.storia.length) avDisegna('Sessione in pausa. Tocca il microfono per continuare.');
-    else if (AV.err === 'not-allowed' || AV.err === 'service-not-allowed') { avDisegna('Il microfono non è autorizzato per questa pagina: tocca il microfono sulla tastiera, parla e premi Invio.'); campo.focus(); }
-    else avDisegna('Non ho sentito niente. Tocca il microfono e riprova.');
+    if (daSolo || AV.storia.length) avStato();
+    else if (AV.err === 'not-allowed' || AV.err === 'service-not-allowed') avScrivi('Il microfono non è autorizzato per questa pagina: tocca il microfono sulla tastiera, parla e premi Invio.');
+    else avStato();
   };
   AV.err = ''; campo.value = '';
   try { r.start(); AV.ascolta = true; } catch (e) { AV.ascolta = false; AV.ric = null; AV.aVoce = false; }
@@ -3706,23 +3730,31 @@ function avTastiera(){
   if (!p || p.hidden || !vv) return;
   var giu = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
   p.style.bottom = giu > 40 ? giu + 'px' : '';
-  p.style.maxHeight = giu > 40 ? Math.round(vv.height * .92) + 'px' : '';
+}
+/* la tastiera è la riserva: compare solo se la chiedi o se il microfono non si può usare */
+function avScrivi(nota){
+  var p = $('#av'); if (!p) return;
+  p.classList.add('scrive'); avDisegna(nota); avStato();
+  try { $('#av-campo').focus(); } catch (e) {}
 }
 function avApri(){
   var p = $('#av');
   if (!p) {
-    p = h('div', { id:'av', role:'dialog', 'aria-label':'Assistente vocale' },
-      h('div', { class:'av-testa' }, h('strong', {}, 'Assistente'),
-        h('button', { type:'button', id:'av-voce', onclick:function(){ AV.muto = !AV.muto; try { localStorage.setItem('gusmeroli-av-muto', AV.muto ? '1' : '0'); } catch (e) {} if (AV.muto && window.speechSynthesis) speechSynthesis.cancel(); avStato(); } }, ''),
-        h('button', { type:'button', onclick:function(){ avChiudi(); } }, 'Chiudi')),
+    var tasti = sv('svg', { class:'av-i', viewBox:'0 0 24 24', 'aria-hidden':'true' });
+    tasti.appendChild(sv('path', { d:'M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8' }));
+    p = h('div', { id:'av', role:'dialog', 'aria-label':'Assistente vocale', 'data-stato':'fermo', onclick:function(ev){ if (ev.target === p) avChiudi(); } },
+      h('button', { type:'button', class:'av-x', 'aria-label':'Chiudi l’assistente', onclick:function(){ avChiudi(); } }, '×'),
       h('div', { class:'av-corpo', id:'av-corpo', 'aria-live':'polite' }),
+      h('button', { type:'button', id:'av-mic', class:'av-sfera', onclick:avAscolta }, h('i'), h('i'), h('i')),
       h('form', { class:'av-riga', onsubmit:function(ev){ ev.preventDefault(); avSblocca(); AV.aVoce = false; avChiedi($('#av-campo').value); } },
-        h('input', { id:'av-campo', type:'text', enterkeyhint:'send', autocomplete:'off', autocapitalize:'sentences', 'aria-label':'Domanda' }),
-        h('button', { type:'button', id:'av-mic', class:'av-mic', onclick:avAscolta }, avIcona())));
+        h('input', { id:'av-campo', type:'text', enterkeyhint:'send', autocomplete:'off', autocapitalize:'sentences', 'aria-label':'Domanda' })),
+      h('button', { type:'button', class:'av-tasto', 'aria-label':'Scrivi invece di parlare', onclick:function(){ avSblocca(); AV.aVoce = false; avScrivi(); } }, tasti));
     document.body.appendChild(p);
     if (window.visualViewport) { visualViewport.addEventListener('resize', avTastiera); visualViewport.addEventListener('scroll', avTastiera); }
   }
-  AV.aperto = true; p.hidden = false; $('#av-apri').hidden = true;
+  AV.aperto = true; p.hidden = false; p.classList.remove('scrive'); $('#av-apri').hidden = true;
+  /* ogni apertura è una sessione nuova */
+  AV.storia = []; AV.attesa = null;
   avDisegna(); avStato();
   avAscolta();   /* un tocco solo: si apre e ascolta subito, dove il telefono lo permette */
 }
@@ -3730,7 +3762,7 @@ function avChiudi(lasciaVoce){
   var p = $('#av');
   AV.aperto = false; AV.aVoce = false;
   if (AV.ric) { try { AV.ric.abort(); } catch (e) {} }
-  if (!lasciaVoce && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (!lasciaVoce) avZitto(); else { AV.parla = false; }
   if (p) { p.hidden = true; p.style.bottom = ''; p.style.maxHeight = ''; }
   avBottone();
 }
@@ -3828,7 +3860,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '18ca937b7d1f';
+  var V = '76f7cc311499';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
