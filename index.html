@@ -1011,6 +1011,31 @@ body.vetro .task:last-child{border-bottom:0}
 #av.scrive .av-sfera{width:min(34vw,150px);margin-bottom:0}
 #av .av-riga input{width:100%;height:50px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(26,24,21,.9);color:#F4EFE6;font-family:var(--sans);font-size:17px}
 #av .av-riga input::placeholder{color:#8C8576}
+/* agganciato: l'assistente non copre l'app. Resta il bordo luminoso, la sfera piccola in basso e la pagina si usa normalmente */
+#av{pointer-events:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:flex-start;gap:10px;padding:70px 12px calc(76px + env(safe-area-inset-bottom,0px))}
+#av > *{pointer-events:auto}
+#av::before{padding:3px}
+#av::after{padding:12px;filter:blur(14px)}
+#av[data-stato=ascolta]::after{padding:18px}
+#av[data-stato=parla]::after{padding:16px}
+#av .av-sfera{width:92px;margin:0;background:radial-gradient(circle,rgba(5,6,16,.94) 0 58%,rgba(5,6,16,0) 72%);--s:.86}
+#av .av-sfera i:nth-child(1){inset:12%;filter:blur(7px)}
+#av .av-sfera i:nth-child(2){inset:20%;filter:blur(5px)}
+#av .av-sfera i:nth-child(3){inset:33%;filter:blur(4px)}
+#av .av-sfera b{inset:2%}
+#av .av-sfera b + b{inset:-4%}
+#av[data-stato=ascolta] .av-sfera{--s:1.08}
+#av[data-stato=pensa] .av-sfera{--s:.78}
+#av[data-stato=parla] .av-sfera{--s:1}
+#av .av-x,#av .av-tasto{position:absolute;top:auto;right:auto;left:112px;width:38px;height:38px;background:rgba(8,9,18,.88);border-color:rgba(255,255,255,.25);color:#F4EFE6;font-size:22px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#av .av-x{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
+#av .av-tasto{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+#av .av-corpo{max-width:min(360px,100%);max-height:46vh;padding:12px;border-radius:18px;background:rgba(8,9,18,.9);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#av .av-conf{padding:2px;border:0;background:none}
+#av .av-r,#av .av-nota{text-align:left}
+#av .av-riga{max-width:min(360px,100%)}
+#av.scrive .av-sfera{width:92px}
+@media (min-width:821px){#av{align-items:flex-end;padding:70px 18px 64px}#av .av-x,#av .av-tasto{left:auto;right:122px}#av .av-x{bottom:112px}#av .av-tasto{bottom:68px}}
 @media (prefers-reduced-motion:reduce){#av .av-sfera i,#av .av-sfera b,#av::before,#av::after,#av .av-sfera::after{animation-duration:20s!important}}
 @media (min-width:821px){#av-apri{left:auto;right:18px;bottom:64px}}
 </style>
@@ -1041,8 +1066,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=1e6d542464d7"></script>
-<script src="archivio.js?v=1e6d542464d7"></script>
+<script src="config.js?v=69539210bd9f"></script>
+<script src="archivio.js?v=69539210bd9f"></script>
 <script>
 (function(){
 'use strict';
@@ -3367,7 +3392,7 @@ function avRisposta(domanda){
     return { testo:'Ciao' + (window.GUSMEROLI_NOME ? ' ' + window.GUSMEROLI_NOME : '') + '. Chiedimi di ' + op.nome + ': numeri, scadenze, lavori o documenti.' };
 
   /* cambio pagina: «apri i conti», «vai ai documenti» */
-  var nav = /^(apri|vai|portami|mostra|mostrami|torna)\b.*\b(conti|cassa|avanzamento|piano|aggiornamenti|novita|diario|documenti|oggi|inizio|home|prospetto)\b/.exec(q);
+  var nav = /^(apri|aprimi|vai|portami|mostra|mostrami|torna|fammi vedere|vediamo|guardiamo|andiamo|passa|passiamo)\b.*\b(conti|cassa|avanzamento|piano|aggiornamenti|novita|diario|documenti|oggi|inizio|home|prospetto)\b/.exec(q);
   if (nav && wt.length <= 1) {
     var dove = { conti:'cassa', cassa:'cassa', avanzamento:'piano', piano:'piano', aggiornamenti:'diario', novita:'diario', diario:'diario', documenti:'documenti', oggi:'oggi', inizio:'oggi', home:'oggi', prospetto:'prospetto' }[nav[2]];
     if (viste().some(function(v){ return v[0] === dove; })) return { testo:'Fatto.', apri:dove };
@@ -3718,7 +3743,7 @@ function avDisegna(nota){
       h('div', { class:'av-si-no' },
         h('button', { type:'button', class:'av-si', onclick:function(){ avSblocca(); avConferma(true); } }, r.attesa.some(function(a){ return a.tipo === 'invia_mail'; }) ? 'Invia' : 'Conferma'),
         h('button', { type:'button', onclick:function(){ avConferma(false); } }, 'Annulla'))) : null,
-    r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ avChiudi(); vai(r.vai); } }, r.etichetta || 'Apri') : null]);
+    r.vai ? h('button', { type:'button', class:'av-vai', onclick:function(){ vai(r.vai); } }, r.etichetta || 'Apri') : null]);
   if (nota) corpo.appendChild(h('p', { class:'av-nota' }, nota));
 }
 function avChiedi(testo){
@@ -3737,7 +3762,8 @@ function avChiedi(testo){
   }
   var r;
   try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
-  if (r.apri) { AV.aVoce = false; avParla(r.testo); avChiudi(true); vai(r.apri); return; }
+  /* cambia sezione e resta acceso: si continua a parlare mentre si guarda la pagina */
+  if (r.apri) { vai(r.apri); AV.storia.push({ q:testo, r:{ testo:'Ho aperto la sezione ' + r.apri + '.' } }); avDisegna(); avParla(r.testo); return; }
   var comando = AV_PONTE_RE.test(q), pronta = !r.incerta && ((r.docs && r.docs.length) || r.vai);
   if (avPonte() && !pronta) {
     var prima = AV.storia.slice(-10).map(function(x){ return { q:x.q, r:x.r.testo, memo:x.r.memo || '' }; });
@@ -3798,7 +3824,7 @@ function avApri(){
   if (!p) {
     var tasti = sv('svg', { class:'av-i', viewBox:'0 0 24 24', 'aria-hidden':'true' });
     tasti.appendChild(sv('path', { d:'M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8' }));
-    p = h('div', { id:'av', role:'dialog', 'aria-label':'Assistente vocale', 'data-stato':'fermo', onclick:function(ev){ if (ev.target === p) avChiudi(); } },
+    p = h('div', { id:'av', role:'dialog', 'aria-label':'Assistente vocale', 'data-stato':'fermo' },
       h('button', { type:'button', class:'av-x', 'aria-label':'Chiudi l’assistente', onclick:function(){ avChiudi(); } }, '×'),
       h('div', { class:'av-corpo', id:'av-corpo', 'aria-live':'polite' }),
       h('button', { type:'button', id:'av-mic', class:'av-sfera', onclick:avAscolta }, h('i'), h('i'), h('i'), h('b'), h('b')),
@@ -3918,7 +3944,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '1e6d542464d7';
+  var V = '69539210bd9f';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
