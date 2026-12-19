@@ -1098,8 +1098,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=6723ec6bc407"></script>
-<script src="archivio.js?v=6723ec6bc407"></script>
+<script src="config.js?v=9d519a558222"></script>
+<script src="archivio.js?v=9d519a558222"></script>
 <script>
 (function(){
 'use strict';
@@ -2483,7 +2483,97 @@ function categorie(){
   S.op.cartelle.forEach(function(c){ var t = String(c).split('/')[0].trim(); if (t && out.indexOf(t) < 0) out.push(t); });
   return out.concat(['Altro']);
 }
-var CAT_SOC = ['Costituzione e avvio','Commercialista e tasse','Banca','Assicurazioni','Software e servizi','Compensi di gestione','Rimborsi dalle operazioni','Soci','Altro'];
+var CAT_SOC = ['Costituzione e avvio','Commercialista e tasse','Banca','Assicurazioni','Software e servizi','Compensi di gestione','Rimborsi dalle operazioni','Soci','Costi di operazione','Altro'];
+
+/* ---------- Fatture in Cloud: le fatture dei fornitori arrivano da sole nei Movimenti della Società ----------
+   Le legge il ponte (azione «fatture», solo lettura) e questa pagina le scrive qui, dove le vedi solo tu.
+   Fatture in Cloud comanda su importo, data, numero, scadenza e stato di pagamento; categoria, operazione e
+   descrizione restano tue: una nuova lettura non le tocca. */
+var FIC = { inCorso:false, esito:'', parlato:'', spento:false };
+var FIC_DA = '2026-01-01';
+var FIC_REGOLE = [
+  [/aruba|teamsystem|fatture in cloud|google|microsoft|apple|notion|canva|openai|anthropic|hosting|dominio|software|licenza/i, 'Software e servizi'],
+  [/ndotc|commercialist|contabil|consulenza fiscale/i, 'Commercialista e tasse'],
+  [/assicur|generali|unipol|allianz|zurich|axa\b/i, 'Assicurazioni'],
+  [/banca|revolut|unicredit|intesa sanpaolo|commissioni/i, 'Banca']
+];
+var FIC_VUOTE = ['milano', 'lecco', 'colico', 'sondrio', 'monza', 'seregno', 'viale', 'piazza', 'corso', 'largo', 'marco', 'santa', 'santo', 'strada', 'unita', 'immobiliare'];
+function ficParoleOp(nome){ return avNorm(nome).split(' ').filter(function(p){ return p.length > 3 && !/^\d+$/.test(p) && FIC_VUOTE.indexOf(p) < 0; }); }
+/* se nelle righe della fattura compare l'indirizzo di una sola operazione, la fattura è sua */
+function ficOperazione(f){
+  var t = ' ' + avNorm((f.righe || '') + ' ' + (f.descrizione || '')) + ' ';
+  var ops = (window.GUSMEROLI_OPERAZIONI || []).filter(function(o){ return ficParoleOp(o.nome).some(function(p){ return t.indexOf(' ' + p) >= 0; }); });
+  return ops.length === 1 ? ops[0].nome : '';
+}
+function ficCategoria(f){
+  var r = FIC_REGOLE.filter(function(x){ return x[0].test(f.fornitore || ''); })[0];
+  return r ? r[1] : '';
+}
+function ficCampi(f){
+  return { importo:f.importo, data:f.data, numero:f.numero, controparte:f.fornitore, stato:f.stato, scadenza:f.scadenza || '', dataPagamento:f.dataPagamento || '' };
+}
+function ficUguali(m, c){
+  return Object.keys(c).every(function(k){ return k === 'importo' ? Math.abs((Number(m[k]) || 0) - c[k]) < 0.005 : String(m[k] || '') === String(c[k] || ''); });
+}
+/* una fattura già scritta a mano nei movimenti non va raddoppiata: la riconosco dal numero o da importo e data */
+function ficManuale(f){
+  var forn = avNorm(f.fornitore).split(' ')[0];
+  return S.mov.filter(function(m){
+    if (m.ficId) return false;
+    var stessoNum = f.numero && avNorm(m.numero) === avNorm(f.numero) && forn && avNorm(m.controparte).indexOf(forn) >= 0;
+    var stessoImp = Math.abs((Number(m.importo) || 0) - f.importo) < 0.005 && m.data === f.data;
+    return stessoNum || stessoImp;
+  })[0];
+}
+function ficDaClassificare(m){ return m.origine === 'fic' && !m.categoria && !m.operazione; }
+function ficSincronizza(auto){
+  if (FIC.inCorso || !soc() || !S.canEdit) return Promise.resolve();
+  if (!avPonte()) { FIC.esito = 'Il collegamento a Fatture in Cloud non è attivo in questa versione.'; FIC.parlato = FIC.esito; render(); return Promise.resolve(); }
+  FIC.inCorso = true; FIC.esito = 'Leggo Fatture in Cloud…'; render();
+  try { localStorage.setItem('gusmeroli-fic', String(Date.now())); } catch (e) {}
+  return avChiama({ azione:'fatture', da:FIC_DA }, 60000).then(function(d){
+    if (!d || d.errore || !Array.isArray(d.fatture)) {
+      /* senza «errore» né «fatture» ha risposto il ponte vecchio, che non conosce ancora Fatture in Cloud */
+      var x = new Error(d && d.errore ? (d.testo || 'errore') : 'Il ponte su Google non è ancora aggiornato per Fatture in Cloud.');
+      x.codice = d && d.errore ? d.errore : 'ponte-vecchio'; throw x;
+    }
+    var perId = {}; S.mov.forEach(function(m){ if (m.ficId) perId[m.ficId] = m; });
+    var nuove = 0, agg = 0, lavori = [];
+    d.fatture.forEach(function(f){
+      var c = ficCampi(f), gia = perId[f.id] || ficManuale(f);
+      if (gia) {
+        if (gia.ficId === f.id && ficUguali(gia, c)) return;
+        agg++; lavori.push(function(){ return salva('movimenti', gia.id, Object.assign({}, gia, c, { tipo:'societa', verso:'uscita', origine:'fic', ficId:f.id })); });
+        return;
+      }
+      nuove++;
+      var op = ficOperazione(f), cat = op ? 'Costi di operazione' : ficCategoria(f);
+      lavori.push(function(){ return salva('movimenti', 'fic-' + f.id, Object.assign({ tipo:'societa', verso:'uscita', origine:'fic', ficId:f.id,
+        descrizione:f.descrizione || f.fornitore, categoria:cat, operazione:op, fic:{ piva:f.piva, righe:f.righe } }, c)); });
+    });
+    return lavori.reduce(function(pr, l){ return pr.then(l); }, Promise.resolve()).then(function(){ return { fatture:d.fatture, nuove:nuove, agg:agg }; });
+  }).then(function(r){
+    var aperte = r.fatture.filter(function(f){ return f.stato === 'da-pagare'; }), scadute = aperte.filter(function(f){ return f.scadenza && f.scadenza < oggi(); });
+    var tot = aperte.reduce(function(s, f){ return s + f.importo; }, 0);
+    FIC.esito = 'Fatture in Cloud letto alle ' + new Date().toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }) + ': ' + r.fatture.length + ' fatture' +
+      (r.nuove ? ', ' + r.nuove + (r.nuove === 1 ? ' nuova' : ' nuove') : '') + (r.agg ? ', ' + r.agg + (r.agg === 1 ? ' aggiornata' : ' aggiornate') : '') + '.';
+    FIC.parlato = 'Ho controllato Fatture in Cloud: ' + r.fatture.length + ' fatture, ' + (r.nuove ? r.nuove + (r.nuove === 1 ? ' nuova' : ' nuove') : 'nessuna nuova') + '. ' +
+      (aperte.length ? 'Da pagare ' + (aperte.length === 1 ? 'una' : aperte.length) + ' per ' + eur0(tot) + (scadute.length ? ', ' + (scadute.length === 1 ? 'una è già scaduta' : scadute.length + ' sono già scadute') : '') + '.' : 'Non ce n’è nessuna da pagare.');
+  }, function(e){
+    if (window.console) console.error(e);
+    var c = e && e.codice;
+    if (c === 'fic-token' || c === 'ponte-vecchio' || c === 'fic-rifiutato') FIC.spento = true;   /* inutile riprovare da soli finché non si sistema: resta il pulsante */
+    FIC.esito = c === 'fic-token' ? 'Fatture in Cloud non è ancora collegato: manca l’autorizzazione nel ponte.' : String((e && e.message) || 'Non sono riuscito a leggere Fatture in Cloud.');
+    FIC.parlato = c ? FIC.esito : 'Non riesco a leggere Fatture in Cloud in questo momento. Riprova tra poco.';
+  }).then(function(){ FIC.inCorso = false; render(); });
+}
+/* all'apertura della Società rileggo da solo, al massimo ogni mezz'ora */
+function ficAutomatico(){
+  if (FIC.inCorso || FIC.spento || !soc() || !S.canEdit || !avPonte() || !window.GUSMEROLI_GETTONE) return;
+  var ultimo = 0; try { ultimo = Number(localStorage.getItem('gusmeroli-fic') || 0); } catch (e) {}
+  if (Date.now() - ultimo < 30 * 60 * 1000) return;
+  ficSincronizza(true);
+}
 function editMovSoc(m){
   apriForm({ titolo: m ? 'Movimento' : 'Nuovo movimento', valori: m || { data: oggi(), verso:'uscita', stato:'pagato' }, campi: [
     { k:'descrizione', label:'Descrizione', obbl:true, segnaposto:'es. Parcella per la costituzione' },
@@ -2494,6 +2584,7 @@ function editMovSoc(m){
     { k:'controparte', label:'Da chi / a chi', meta:true }, { k:'numero', label:'N. fattura', meta:true },
     { k:'operazione', label:'Operazione collegata', segnaposto:'es. Via Friuli 8 (vuoto se è della società)' },
     { k:'stato', label:'Stato', tipo:'select', opzioni:[['pagato','Pagato o incassato'],['da-pagare','Da pagare o da incassare']], meta:true },
+    { k:'scadenza', label:'Scadenza', tipo:'date', meta:true, aiuto: m && m.origine === 'fic' ? 'Importo, data, stato e scadenza di questa fattura si aggiornano da Fatture in Cloud: per cambiarli, correggili lì.' : '' },
     { k:'allegato', label:'Fattura, contabile o ricevuta (PDF o foto)', tipo:'file' }
   ], onSalva: function(v){ return salva('movimenti', m && m.id, Object.assign({}, m, v, { tipo:'societa' })); },
      onElimina: m ? function(){ return elimina('movimenti', m, m.allegato ? [m.allegato.id] : []); } : null });
@@ -2527,27 +2618,31 @@ function perMese(lista, riga){
   return out;
 }
 function vMovSoc(){
-  var ent = 0, usc = 0, attesa = 0;
+  var ent = 0, usc = 0, attesa = 0, scadute = 0, daClass = 0;
   S.mov.forEach(function(m){
     var n = Number(m.importo) || 0;
-    if (m.stato === 'da-pagare') { if (m.verso !== 'entrata') attesa += n; return; }
+    if (ficDaClassificare(m)) daClass++;
+    if (m.stato === 'da-pagare') { if (m.verso !== 'entrata') { attesa += n; if (m.scadenza && m.scadenza < oggi()) scadute++; } return; }
     if (m.verso === 'entrata') ent += n; else usc += n;
   });
   return [
     h('section', { class:'intro' },
       h('div', { class:'intro-text' }, h('p', { class:'eyebrow' }, 'Società · amministrazione'), h('h1', { class:'compact' }, S.op.nome || 'Società'),
         h('p', { class:'live' }, 'Visibile solo agli amministratori')),
-      h('div', { class:'intro-side' }, S.canEdit ? btn('Nuovo movimento', function(){ editMovSoc(); }) : null)),
+      h('div', { class:'intro-side' }, S.canEdit ? [btn('Nuovo movimento', function(){ editMovSoc(); }),
+        avPonte() ? btn(FIC.inCorso ? 'Leggo…' : 'Aggiorna da Fatture in Cloud', function(){ ficSincronizza(false); }, 'ghost') : null] : null)),
     h('div', { class:'tiles' },
       tile('Entrate', eur(ent), 'incassate'), tile('Uscite', eur(usc), 'pagate'),
-      tile('Saldo', eur(ent - usc), 'entrate meno uscite'), tile('Da pagare', eur(attesa), 'uscite in sospeso')),
+      tile('Saldo', eur(ent - usc), 'entrate meno uscite'), tile('Da pagare', eur(attesa), scadute ? scadute + (scadute === 1 ? ' scaduta' : ' scadute') + ' · uscite in sospeso' : 'uscite in sospeso')),
     h('div', { class:'panel' },
       h('div', { class:'panel-head' }, h('h3', {}, 'Movimenti')),
+      FIC.esito || daClass ? h('p', { class:'small muted', style:'margin:0 0 10px' }, [FIC.esito, daClass ? daClass + (daClass === 1 ? ' fattura da classificare' : ' fatture da classificare') + ' (categoria e operazione): scegli con la matita, oppure dillo all’assistente.' : ''].filter(Boolean).join(' ')) : null,
       S.mov.length ? h('div', { class:'movs' }, perMese(S.mov, function(m){
-        var entra = m.verso === 'entrata';
-        return rigaMov({ data:m.data, titolo:m.descrizione || '–', dettagli:[m.controparte, m.categoria, m.numero ? 'n. ' + m.numero : '', m.operazione],
+        var entra = m.verso === 'entrata', inRitardo = m.stato === 'da-pagare' && !entra && m.scadenza && m.scadenza < oggi();
+        return rigaMov({ data:m.data, titolo:m.descrizione || '–', dettagli:[m.controparte, m.categoria, m.numero ? 'n. ' + m.numero : '', m.operazione,
+          m.stato === 'da-pagare' && m.scadenza ? 'scade il ' + dataCorta(m.scadenza) : '', m.origine === 'fic' ? 'Fatture in Cloud' : '', ficDaClassificare(m) ? 'da classificare' : ''],
           importo:(entra ? '+ ' : '− ') + eur(m.importo), positivo:entra,
-          stato: m.stato === 'da-pagare' ? ['warn', entra ? 'Da incassare' : 'Da pagare'] : null,
+          stato: inRitardo ? ['warn', 'Scaduta'] : m.stato === 'da-pagare' ? ['warn', entra ? 'Da incassare' : 'Da pagare'] : null,
           allegato:m.allegato, modifica:function(){ editMovSoc(m); } });
       })) : h('p', { class:'muted' }, 'Nessun movimento registrato. Parti dal primo: una fattura, un bonifico, un incasso.'))
   ];
@@ -3711,7 +3806,15 @@ function avTutte(){
 function avContesto(){ var t = ''; try { t = avTutte(); } catch (x) {} return t + avContestoPagina(); }
 function avContestoPagina(){
   try {
-    if (soc()) return 'PAGINA APERTA ORA: area Società di Gusmeroli S.R.L. (movimenti, prospetto, documenti societari). Documenti: ' + docValidi().slice(0, 80).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + (d.sotto ? '/' + d.sotto : '') + ')'; }).join('; ');
+    if (soc()) {
+      var dsoc = 'PAGINA APERTA ORA: area Società di Gusmeroli S.R.L. (movimenti, prospetto, documenti societari). Documenti: ' + docValidi().slice(0, 80).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + (d.sotto ? '/' + d.sotto : '') + ')'; }).join('; ');
+      if (!S.mov.length) return dsoc;
+      var aperti = S.mov.filter(function(m){ return m.stato === 'da-pagare' && m.verso !== 'entrata'; }), tpag = aperti.reduce(function(s, m){ return s + (Number(m.importo) || 0); }, 0);
+      return dsoc + '\nOGGI: ' + oggi() + '. Fatture e uscite da pagare: ' + aperti.length + ' per ' + Math.round(tpag) + ' €, di cui scadute ' + aperti.filter(function(m){ return m.scadenza && m.scadenza < oggi(); }).length + '.' +
+        '\nMOVIMENTI DELLA SOCIETÀ, dal più recente (id | data | fornitore | descrizione | importo € | entrata o uscita | stato | scadenza | categoria | operazione | origine):\n' +
+        S.mov.slice(0, 60).map(function(m){ return [m.id, m.data || '', m.controparte || '', String(m.descrizione || '').slice(0, 90), Math.round((Number(m.importo) || 0) * 100) / 100, m.verso === 'entrata' ? 'entrata' : 'uscita',
+          m.stato || '', m.scadenza || '', m.categoria || '', m.operazione || '', m.origine === 'fic' ? (ficDaClassificare(m) ? 'Fatture in Cloud, da classificare' : 'Fatture in Cloud') : 'a mano'].join(' | '); }).join('\n');
+    }
     var op = S.op, p = previsione(), k = p.c, qg = quota(), righe = [];
     function r(t){ righe.push(t); }
     function e(n){ return Math.round(Number(n) || 0) + ' €'; }
@@ -3750,6 +3853,16 @@ function avEseguiApp(a){
     return salva('movimenti', null, { tipo:'costo', descrizione:String(g.descrizione), importo:imp, controparte:String(g.fornitore || ''),
       voce: budget().some(function(b){ return b.id === g.voce; }) ? g.voce : '_', stato: g.stato === 'pagato' ? 'pagato' : 'da-pagare',
       data: /^\d{4}-\d{2}-\d{2}$/.test(g.data || '') ? g.data : oggi() }).then(function(){ return 'spesa «' + g.descrizione + '» registrata, ' + eur(imp); });
+  }
+  if (a.azione === 'app_classifica_movimento') {
+    var mv = S.mov.filter(function(x){ return x.id === g.id; })[0];
+    if (!mv) return Promise.reject(new Error('movimento non trovato'));
+    var richiesta = avNorm(g.categoria), cat = CAT_SOC.filter(function(c){ return avNorm(c) === richiesta; })[0] || '';
+    var oper = g.operazione != null ? String(g.operazione).trim() : mv.operazione || '';
+    if (!cat && oper) cat = 'Costi di operazione';
+    if (!cat) cat = mv.categoria || '';
+    return salva('movimenti', mv.id, Object.assign({}, mv, { categoria:cat, operazione:oper })).then(function(){
+      return '«' + (mv.controparte || mv.descrizione) + '» classificata' + (cat ? ' come ' + cat : '') + (oper ? ', operazione ' + oper : ''); });
   }
   if (a.azione === 'app_aggiungi_aggiornamento') {
     if (!g.titolo) return Promise.reject(new Error('aggiornamento senza titolo'));
@@ -3815,6 +3928,14 @@ function avChiedi(testo){
     if (/^(si|ok|okay|va bene|conferm|invia|manda|procedi|vai|fallo|certo|esatto)/.test(q)) return avConferma(true);
     if (/^(no|annulla|lascia|ferma|stop|aspetta)/.test(q)) return avConferma(false);
     AV.attesa = null;
+  }
+  /* «aggiorna le fatture»: rilegge Fatture in Cloud e dice com'è andata, senza passare da Gemini */
+  if (soc() && S.canEdit && /(aggiorn|sincroniz|scaric|ricaric|controll|leggi).*(fattur|fic\b)/.test(q)) {
+    var giroF = { q:testo, r:{ testo:'Controllo Fatture in Cloud…', inCorso:true } };
+    AV.storia.push(giroF); AV.occupato = true; avDisegna(); avStato();
+    return ficSincronizza(false).then(function(){
+      giroF.r = { testo:FIC.parlato || 'Fatto.', vai:'cassa', etichetta:'Apri i movimenti' }; AV.occupato = false; avDisegna(); avStato(); avParla(giroF.r.testo);
+    });
   }
   var r;
   try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
@@ -3982,6 +4103,7 @@ function avvia(){
         arrivato(snap);
         S[chiave] = GREZZI[chiave] = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }).sort(ordina);
         render();
+        if (chiave === 'mov') setTimeout(ficAutomatico, 0);
       }, ko);
     }
     ascolta('fasi', 'fasi', byOrdine);
@@ -4001,7 +4123,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '6723ec6bc407';
+  var V = '9d519a558222';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
