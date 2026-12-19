@@ -1002,8 +1002,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=4d3690ee0714"></script>
-<script src="archivio.js?v=4d3690ee0714"></script>
+<script src="config.js?v=18ca937b7d1f"></script>
+<script src="archivio.js?v=18ca937b7d1f"></script>
 <script>
 (function(){
 'use strict';
@@ -3525,7 +3525,7 @@ function avStato(){
 /* ---------- ponte verso Drive e posta (Apps Script nel Google di Marco, con Gemini) ----------
    Le domande sui dati dell'operazione restano qui, con le regole. Al ponte vanno i comandi su Drive e posta
    e le domande che le regole non capiscono. L'indirizzo del ponte sta in config.js (voce «assistente»). */
-var AV_PONTE_RE = /\b(drive|cartell|mail|email|posta|messagg|scriv|rispond|mand[aoi]\b|invi[ao]\b|inoltr|spost|rinomin|salva|allegat|copia\b|leggi|leggimi|riassumi|google)/;
+var AV_PONTE_RE = /\b(drive|cartell|mail|email|posta|messagg|scriv|rispond|mand[aoi]\b|invi[ao]\b|inoltr|spost|rinomin|salva|allegat|copia\b|leggi|leggimi|riassumi|google|segna|aggiung|registr|inserisc|annota|pubblica|metti)/;
 function avPonte(){ return (window.GUSMEROLI_CONFIG || {}).assistente || ''; }
 function avChiama(corpo){
   return (window.GUSMEROLI_GETTONE ? window.GUSMEROLI_GETTONE() : Promise.resolve('')).then(function(g){
@@ -3544,9 +3544,56 @@ function avDaPonte(d){
 }
 function avErrorePonte(e){
   var m = String(e && e.message || e);
-  return { testo: m === 'accesso' ? 'Non riesco a farmi riconoscere: esci dall’app, rientra e riprova.' : 'Non riesco a raggiungere Drive e posta in questo momento. Riprova tra poco.', incerta:true };
+  return { testo: m === 'accesso' ? 'Non riesco a farmi riconoscere: esci dall’app, rientra e riprova.' : 'In questo momento non riesco a collegarmi. Riprova tra poco.', incerta:true };
 }
-function avContesto(){ try { return soc() ? 'Area Società di Gusmeroli S.R.L.' : 'Operazione aperta: ' + avRiepilogo().testo; } catch (e) { return ''; } }
+/* i dati dell'operazione aperta, in forma compatta, perché Gemini risponda su quello che c'è nell'app e non inventi */
+function avContesto(){
+  try {
+    if (soc()) return 'Area Società di Gusmeroli S.R.L. Documenti: ' + docValidi().slice(0, 80).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + (d.sotto ? '/' + d.sotto : '') + ')'; }).join('; ');
+    var op = S.op, p = previsione(), k = p.c, qg = quota(), righe = [];
+    function r(t){ righe.push(t); }
+    function e(n){ return Math.round(Number(n) || 0) + ' €'; }
+    r('OPERAZIONE: ' + op.nome + ' (' + [op.citta, op.zona].filter(Boolean).join(', ') + '), stato: ' + (op.stato || '') + '. ' + (op.descrizione || ''));
+    r('NUMERI: ricavi attesi ' + e(p.ric) + ' (piano ' + e(op.rivendita) + '); costi complessivi previsti ' + e(p.costo) + ' (piano ' + e(p.tot) + '); margine atteso ' + e(p.atteso) + ' (piano ' + e(p.piano) + '); ROI ' + pct(p.costo ? p.atteso / p.costo : 0) +
+      '; compenso di gestione ' + Math.round(qg * 100) + '% = ' + e(p.atteso * qg) + '; utile alle proprietarie ' + e(p.atteso * (1 - qg)) + '; capitale versato ' + e(k.versato) + '; spese pagate ' + e(k.pagato) + '; spese da pagare ' + e(k.daPagare) +
+      '; durata ' + (op.durataMesi || 6) + ' mesi; vendita prevista ' + (op.dataVenditaPrevista || 'non fissata') + '.');
+    if (parti().length) r('SOCIETÀ PROPRIETARIE: ' + parti().map(function(x){ return x.nome + ' ' + (x.quota || 0) + '%' + (x.rappresentante ? ' (' + x.rappresentante + ')' : '') + ', versati ' + e(k.perSoc[x.id] || 0); }).join('; '));
+    if ((op.unita || []).length) r('UNITÀ: ' + op.unita.map(function(u){ return u.nome + ' ' + (u.mq || '') + ' m², ' + e(u.prezzoVendita || u.prezzo) + ', ' + (u.stato || ''); }).join('; '));
+    r('VOCI DI COSTO (id | voce | previsto | pagato | da pagare):\n' + budget().map(function(b){ var v = k.perVoce[b.id] || { pagato:0, daPagare:0 }; return b.id + ' | ' + b.voce + ' | ' + e(b.previsto) + ' | ' + e(v.pagato) + ' | ' + e(v.daPagare); }).join('\n'));
+    r('FASI (id | titolo | inizio | fine | stato):\n' + S.fasi.map(function(f){ return f.id + ' | ' + f.titolo + ' | ' + (f.inizio || '') + ' | ' + (f.fine || '') + ' | ' + (f.stato || ''); }).join('\n'));
+    r('ATTIVITÀ (id | fase | titolo | scadenza | chi | stato):\n' + S.azioni.map(function(a){ return a.id + ' | ' + (a.fase || '') + ' | ' + a.titolo + ' | ' + (a.scadenza || '') + ' | ' + (a.chi || '') + ' | ' + (a.stato || ''); }).join('\n'));
+    if (S.lavori.length) r('LAVORAZIONI (titolo | impresa | inizio | fine | avanzamento):\n' + S.lavori.map(function(l){ return l.titolo + ' | ' + (l.impresa || '') + ' | ' + (l.inizio || '') + ' | ' + (l.fine || '') + ' | ' + (Number(l.avanzamento) || 0) + '%'; }).join('\n'));
+    if (S.cassa.length) r('VERSAMENTI IN PROGRAMMA (titolo | data | importo totale | stato):\n' + S.cassa.map(function(t){ return t.titolo + ' | ' + (t.data || '') + ' | ' + e(t.importo) + ' | ' + (t.stato || ''); }).join('\n'));
+    if (S.mov.length) r('MOVIMENTI REGISTRATI (tipo | data | descrizione | fornitore o società | importo | stato | voce | scadenza):\n' + S.mov.slice(0, 60).map(function(m){
+      return (m.tipo === 'versamento' ? 'versamento' : 'spesa') + ' | ' + (m.data || '') + ' | ' + (m.descrizione || '') + ' | ' + (m.controparte || nomeParte(m.societa) || '') + ' | ' + e(m.importo) + ' | ' + (m.stato || '') + ' | ' + (m.voce || '') + ' | ' + (m.scadenza || ''); }).join('\n'));
+    if (S.decisioni.length) r('DECISIONI: ' + S.decisioni.map(function(d){ return d.titolo + ' (' + (d.stato || '') + (d.scadenza ? ', entro ' + d.scadenza : '') + ')'; }).join('; '));
+    if (S.rischi.length) r('RISCHI: ' + S.rischi.map(function(x){ return x.titolo + ' (' + (x.stato || '') + ', probabilità ' + (x.prob || '') + ', impatto ' + (x.impatto || '') + ')'; }).join('; '));
+    if (S.diario.length) r('ULTIMI AGGIORNAMENTI:\n' + S.diario.slice(0, 5).map(function(u){ return (u.data || '') + ' | ' + u.titolo + ' | ' + String(u.testo || '').replace(/\s+/g, ' ').slice(0, 300); }).join('\n'));
+    if (S.doc.length) r('DOCUMENTI NELL’APP: ' + docValidi().slice(0, 90).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + ')'; }).join('; '));
+    return righe.join('\n');
+  } catch (x) { return ''; }
+}
+/* le modifiche ai dati dell'app decise da Gemini: le esegue la pagina, solo dopo la conferma */
+function avEseguiApp(a){
+  var g = a.arg || {};
+  if (a.azione === 'app_segna_attivita') {
+    var att = S.azioni.filter(function(x){ return x.id === g.id; })[0];
+    if (!att || ['fatto', 'in-corso', 'da-fare'].indexOf(g.stato) < 0) return Promise.reject(new Error('attività non trovata'));
+    return salva('azioni', att.id, Object.assign({}, att, { stato:g.stato })).then(function(){ return '«' + att.titolo + '» ora è ' + AV_STATO[g.stato]; });
+  }
+  if (a.azione === 'app_aggiungi_spesa') {
+    var imp = Number(g.importo);
+    if (!g.descrizione || !(imp > 0)) return Promise.reject(new Error('spesa incompleta'));
+    return salva('movimenti', null, { tipo:'costo', descrizione:String(g.descrizione), importo:imp, controparte:String(g.fornitore || ''),
+      voce: budget().some(function(b){ return b.id === g.voce; }) ? g.voce : '_', stato: g.stato === 'pagato' ? 'pagato' : 'da-pagare',
+      data: /^\d{4}-\d{2}-\d{2}$/.test(g.data || '') ? g.data : oggi() }).then(function(){ return 'spesa «' + g.descrizione + '» registrata, ' + eur(imp); });
+  }
+  if (a.azione === 'app_aggiungi_aggiornamento') {
+    if (!g.titolo) return Promise.reject(new Error('aggiornamento senza titolo'));
+    return salva('diario', null, { titolo:String(g.titolo), testo:String(g.testo || ''), data:oggi() }).then(function(){ return 'aggiornamento «' + g.titolo + '» pubblicato'; });
+  }
+  return Promise.reject(new Error('azione sconosciuta'));
+}
 function avRemoto(giro, corpo){
   AV.occupato = true; avDisegna(); avStato();
   return avChiama(corpo).then(avDaPonte, avErrorePonte).then(function(r){
@@ -3560,15 +3607,24 @@ function avConferma(si){
   if (!si) { AV.storia.push({ q:'Annulla', r:{ testo:'Annullato, non ho fatto niente.' } }); avDisegna(); avParla('Annullato.'); return; }
   var giro = { q:'Conferma', r:{ testo:'Lo faccio…', inCorso:true } };
   AV.storia.push(giro);
-  avRemoto(giro, { conferma:azioni });
+  var locali = azioni.filter(function(a){ return a.tipo === 'app'; }), remote = azioni.filter(function(a){ return a.tipo !== 'app'; });
+  if (!locali.length) return avRemoto(giro, { conferma:remote });
+  AV.occupato = true; avDisegna(); avStato();
+  var fatte = [];
+  locali.reduce(function(pr, a){ return pr.then(function(){ return avEseguiApp(a); }).then(function(t){ fatte.push(t); }); }, Promise.resolve()).then(function(){
+    if (remote.length) return avChiama({ conferma:remote }).then(avDaPonte, avErrorePonte).then(function(r){ return r.testo; });
+    return '';
+  }).then(function(coda){ return { testo:'Fatto: ' + fatte.join('; ') + '.' + (coda ? ' ' + coda : '') }; },
+          function(e){ if (window.console) console.error(e); return { testo:(fatte.length ? 'Fatto solo in parte: ' + fatte.join('; ') + '. ' : '') + 'Il resto non sono riuscito a salvarlo nell’app: riprova.' }; })
+  .then(function(r){ giro.r = r; AV.occupato = false; avDisegna(); avStato(); avParla(r.testo); });
 }
 /* la sessione: tutte le domande e le risposte restano in fila, l'ultima in vista */
 function avDisegna(nota){
   var corpo = $('#av-corpo'); if (!corpo) return;
   corpo.replaceChildren();
-  if (!AV.storia.length) appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + (avPonte() ? ', oppure dammi un comando su Drive e posta.' : '.')),
+  if (!AV.storia.length) appendAll(corpo, [h('p', { class:'av-r' }, 'Chiedimi di ' + (S.op ? S.op.nome : 'questa operazione') + (avPonte() ? ': puoi farmi qualsiasi domanda, o dirmi cosa segnare e registrare.' : '.')),
     h('div', { class:'av-sugg' }, (soc() ? ['Trova lo statuto', 'Trova la visura', 'Quanti documenti ci sono?'] : ['A che punto siamo?', 'Prossime scadenze', 'Quanto resta da pagare?', 'Qual è l’utile atteso?'])
-      .concat(avPonte() ? ['Leggi le ultime mail', 'Cosa c’è nella cartella Da smistare?'] : ['Prossimo versamento']).map(function(t){
+      .concat(avPonte() ? ['Cosa devo fare questa settimana?', 'Riassumimi la situazione'] : ['Prossimo versamento']).map(function(t){
       return h('button', { type:'button', onclick:function(){ avSblocca(); AV.aVoce = false; avChiedi(t); } }, t); }))]);
   else appendAll(corpo, [AV.storia.map(function(x, i){
     var r = x.r, ultimo = i === AV.storia.length - 1;
@@ -3577,7 +3633,7 @@ function avDisegna(nota){
       r.link && r.link.length ? h('div', { class:'av-docs' }, r.link.map(function(e){
         return h('a', { class:'av-link', href:e.link, target:'_blank', rel:'noopener' }, h('small', {}, e.tipo === 'mail' ? 'Mail' : e.tipo === 'cartella' ? 'Cartella' : 'File'), h('span', {}, e.nome)); })) : null,
       r.attesa ? h('div', { class:'av-conf' }, r.attesa.map(function(a){
-          return [h('p', { class:'av-cosa' }, a.frase || 'Azione da confermare'), a.tipo === 'invia_mail' ? h('p', { class:'av-bozza' }, a.testo) : null]; }),
+          return [h('p', { class:'av-cosa' }, a.frase || 'Azione da confermare'), a.testo ? h('p', { class:'av-bozza' }, a.testo) : null]; }),
         ultimo && AV.attesa === r.attesa ? h('div', { class:'av-si-no' },
           h('button', { type:'button', class:'av-si', onclick:function(){ avSblocca(); avConferma(true); } }, r.attesa.some(function(a){ return a.tipo === 'invia_mail'; }) ? 'Invia' : 'Conferma'),
           h('button', { type:'button', onclick:function(){ avConferma(false); } }, 'Annulla')) : null) : null,
@@ -3611,7 +3667,7 @@ function avChiedi(testo){
     AV.storia.push(giro); if (AV.storia.length > 40) AV.storia.shift();
     return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() });
   }
-  if (comando && r.incerta) r = { testo:'Drive e posta non sono ancora collegati all’assistente. Per ora rispondo sui dati dell’operazione.' };
+  if (comando && r.incerta) r = { testo:'Questo comando ha bisogno del collegamento a Gemini, che ora non è attivo. Per ora rispondo sui dati dell’operazione.' };
   AV.storia.push({ q:testo, r:r }); if (AV.storia.length > 40) AV.storia.shift();
   avDisegna();
   avParla(r.testo);
@@ -3772,7 +3828,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '4d3690ee0714';
+  var V = '18ca937b7d1f';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
