@@ -1104,8 +1104,8 @@ body.av-casa #av .av-detto{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=7a5a4b1bceff"></script>
-<script src="archivio.js?v=7a5a4b1bceff"></script>
+<script src="config.js?v=f5e3864069d2"></script>
+<script src="archivio.js?v=f5e3864069d2"></script>
 <script>
 (function(){
 'use strict';
@@ -3762,7 +3762,7 @@ function avStato(){
   var s = AV.occupato ? 'pensa' : AV.ascolta ? 'ascolta' : AV.parla ? 'parla' : 'fermo';
   p.setAttribute('data-stato', s);
   var d = $('#av-detto');
-  if (d) { var parola = { pensa:'Ci penso…', ascolta:'Ti ascolto', parla:'', fermo:'Tocca la sfera e parla' }[s]; if (parola) d.textContent = parola; d.classList.toggle('si', !!parola); }
+  if (d) { var parola = { pensa:'Ci penso…', ascolta:'Ti ascolto', parla:'', fermo:(AV.veglia ? 'Di’ «Giulio» o tocca la sfera' : 'Tocca la sfera e parla') }[s]; if (parola) d.textContent = parola; d.classList.toggle('si', !!parola); }
   if (b) b.setAttribute('aria-label', { pensa:'Ci sto lavorando', ascolta:'Ti ascolto: tocca per fermare', parla:'Sto rispondendo: tocca per interrompere e parlare', fermo:'Tocca e parla' }[s]);
   var campo = $('#av-campo'); if (campo) campo.placeholder = AV.occupato ? 'Ci sto lavorando…' : 'Scrivi la domanda';
 }
@@ -4039,6 +4039,7 @@ function avAscolta(daSolo){
   var R = window.SpeechRecognition || window.webkitSpeechRecognition, campo = $('#av-campo');
   daSolo = daSolo === true;
   if (AV.occupato) return;
+  avVegliaFerma();
   if (!daSolo && AV.ascolta && AV.ric) { AV.aVoce = false; try { AV.ric.stop(); } catch (e) {} return; }
   if (!daSolo && AV.muta) { var daDire = AV.muta; avSblocca(); AV.muta = null; AV.frase = null; return avParla(daDire, true); }
   if (!daSolo) { avZitto(); avSblocca(); }
@@ -4078,8 +4079,9 @@ function avScrivi(nota){
   p.classList.add('scrive'); avDisegna(nota); avStato();
   try { $('#av-campo').focus(); } catch (e) {}
 }
-function avApri(){
+function avApri(senzaAscolto){
   var p = $('#av');
+  avVegliaFerma();
   if (!p) {
     var tasti = sv('svg', { class:'av-i', viewBox:'0 0 24 24', 'aria-hidden':'true' });
     tasti.appendChild(sv('path', { d:'M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8' }));
@@ -4100,7 +4102,49 @@ function avApri(){
   if (AV.dove !== chi || Date.now() - (AV.ultima || 0) > 30 * 60000) AV.storia = [];
   AV.dove = chi; AV.attesa = null;
   avDisegna(); avStato();
-  avAscolta();   /* un tocco solo: si apre e ascolta subito, dove il telefono lo permette */
+  if (senzaAscolto !== true) avAscolta();   /* un tocco solo: si apre e ascolta subito, dove il telefono lo permette */
+}
+/* ---------- «Giulio»: l'assistente si attiva chiamandolo per nome ----------
+   Con l'app aperta sullo schermo il microfono resta in ascolto e reagisce solo al nome («Giulio», «ciao Giulio»):
+   tutto il resto lo ignora e non lo manda da nessuna parte. Il browser lascia accendere il microfono solo dopo un tocco,
+   quindi parte al primo tocco sulla pagina; si ferma quando l'app non è in primo piano. */
+var AV_NOME = /(?:^|\s)(?:ciao |ehi |hey |ok |senti |ascolta )?(?:giulio|giuglio|giulia|giulo|julio|iulio)(?=$|[\s,.!?])[\s,.!?]*/;
+function avVegliaPuo(){
+  var b = $('#av-apri');
+  return !!(AV.veglia && b && (!b.hidden || AV.aperto) && document.visibilityState === 'visible' && !AV.ascolta && !AV.ric && !AV.vr && !AV.parla && !AV.occupato &&
+            !(window.speechSynthesis && speechSynthesis.speaking) && !($('#av') && $('#av').classList.contains('scrive')));
+}
+function avVegliaFerma(){ var r = AV.vr; AV.vr = null; if (r) { r.onend = r.onresult = r.onerror = null; try { r.abort(); } catch (e) {} } }
+function avVeglia(){
+  var R = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!R || !avVegliaPuo()) return;
+  var r = AV.vr = new R(), testo = '', chiamato = false;
+  r.lang = 'it-IT'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  avAudio('play-and-record');
+  r.onresult = function(ev){
+    var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+    testo = t;
+    if (!chiamato && AV_NOME.test(' ' + t.toLowerCase())) {   /* ha sentito il nome: si fa vedere subito */
+      chiamato = true; AV.vr = null; AV.ascolta = true; avSblocca();   /* da qui non è più un ascolto di attesa: nessuno lo deve spegnere */
+      if (!AV.aperto) avApri(true);
+      avStato(); avSuono();
+    }
+  };
+  r.onerror = function(ev){ if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { AV.veglia = false; } };
+  r.onend = function(){
+    if (AV.vr === r) AV.vr = null;
+    if (!chiamato) return;
+    AV.ascolta = false; avStato(); avAudio('playback');
+    var m = AV_NOME.exec(' ' + testo.toLowerCase()), resto = m ? testo.slice(Math.max(0, m.index + m[0].length - 1)).trim() : '';
+    AV.aVoce = true;
+    if (resto.length > 2) avChiedi(resto); else avAscolta(true);   /* solo il nome: ascolta la domanda */
+  };
+  try { r.start(); } catch (e) { AV.vr = null; }
+}
+function avVegliaAvvia(){
+  if (AV.vegliaPronta) return; AV.vegliaPronta = true; AV.veglia = true;
+  setInterval(function(){ if (avVegliaPuo()) avVeglia(); }, 900);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') avVegliaFerma(); });
 }
 function avChiudi(lasciaVoce){
   var p = $('#av');
@@ -4122,6 +4166,7 @@ function avBottone(){
   b.hidden = !si || AV.aperto;
 }
 window.GUSMEROLI_ASSISTENTE = function(){ avBottone(); };
+document.addEventListener('pointerdown', function(){ if ($('#av-apri')) avVegliaAvvia(); }, true);
 
 
 /* ---------- disegno ---------- */
@@ -4210,7 +4255,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '7a5a4b1bceff';
+  var V = 'f5e3864069d2';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
