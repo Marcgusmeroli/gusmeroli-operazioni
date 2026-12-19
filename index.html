@@ -1036,6 +1036,38 @@ body.vetro .task:last-child{border-bottom:0}
 #av .av-riga{max-width:min(360px,100%)}
 #av.scrive .av-sfera{width:92px}
 @media (min-width:821px){#av{align-items:flex-end;padding:70px 18px 64px}#av .av-x,#av .av-tasto{left:auto;right:122px}#av .av-x{bottom:112px}#av .av-tasto{bottom:68px}}
+/* dissolvenze: niente bordi netti, tutto entra ed esce sfumando */
+#av{animation:av-entra .7s ease-out;transition:opacity .45s ease}
+#av.esce{opacity:0;pointer-events:none}
+#av.esce > *{pointer-events:none}
+#av::before{padding:1px;opacity:.18;filter:blur(.6px);transition:opacity .9s ease}
+/* l'alone: il colore parte dal bordo e si scioglie verso il centro, senza nessuna linea di confine */
+#av::after{padding:0;filter:none;opacity:.4;transition:opacity .9s ease;
+  -webkit-mask:linear-gradient(to right,#000,rgba(0,0,0,.35) 5%,rgba(0,0,0,0) 17%,rgba(0,0,0,0) 83%,rgba(0,0,0,.35) 95%,#000),linear-gradient(to bottom,#000,rgba(0,0,0,.35) 3%,rgba(0,0,0,0) 11%,rgba(0,0,0,0) 89%,rgba(0,0,0,.35) 97%,#000);-webkit-mask-composite:source-over;
+  mask:linear-gradient(to right,#000,rgba(0,0,0,.35) 5%,rgba(0,0,0,0) 17%,rgba(0,0,0,0) 83%,rgba(0,0,0,.35) 95%,#000),linear-gradient(to bottom,#000,rgba(0,0,0,.35) 3%,rgba(0,0,0,0) 11%,rgba(0,0,0,0) 89%,rgba(0,0,0,.35) 97%,#000);mask-composite:add}
+#av[data-stato=ascolta]::before{opacity:.5}
+#av[data-stato=ascolta]::after{opacity:.95;padding:0}
+#av[data-stato=pensa]::before{opacity:.35}
+#av[data-stato=pensa]::after{opacity:.65;padding:0}
+#av[data-stato=parla]::before{opacity:.45}
+#av[data-stato=parla]::after{opacity:.85;padding:0}
+#av .av-sfera{background:radial-gradient(circle,rgba(5,6,16,.9) 0,rgba(5,6,16,.75) 38%,rgba(5,6,16,.3) 60%,rgba(5,6,16,0) 76%);transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .8s ease;animation:av-nasce .8s cubic-bezier(.2,.8,.2,1)}
+#av .av-sfera i:nth-child(1){inset:6%;filter:blur(11px)}
+#av .av-sfera i:nth-child(2){inset:16%;filter:blur(8px)}
+#av .av-sfera i:nth-child(3){inset:31%;filter:blur(6px)}
+#av .av-sfera b{opacity:.75;transition:opacity .8s ease}
+#av[data-stato=fermo] .av-sfera b{opacity:.3}
+@keyframes av-nasce{from{opacity:0;transform:scale(.3)}}
+@keyframes av-sale{from{opacity:0;transform:translateY(10px)}}
+#av .av-corpo{animation:av-sale .5s ease-out}
+#av .av-x,#av .av-tasto{opacity:.0;animation:av-compare .6s ease-out .35s forwards;transition:opacity .4s}
+@keyframes av-compare{to{opacity:.72}}
+/* una parola accanto alla sfera dice cosa sta facendo; mentre parla sparisce */
+#av .av-detto{position:absolute;left:160px;bottom:calc(108px + env(safe-area-inset-bottom,0px));padding:7px 14px;border-radius:999px;background:rgba(8,9,18,.62);color:#F4EFE6;font-family:var(--serif);font-size:16px;letter-spacing:.02em;white-space:nowrap;pointer-events:none;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transform:translateX(-6px);transition:opacity .6s ease,transform .6s ease}
+#av .av-detto.si{opacity:.92;transform:none}
+#av-apri{transition:opacity .4s ease,transform .4s ease,background .3s}
+@media (min-width:821px){#av .av-detto{left:auto;right:170px;bottom:92px}}
 @media (prefers-reduced-motion:reduce){#av .av-sfera i,#av .av-sfera b,#av::before,#av::after,#av .av-sfera::after{animation-duration:20s!important}}
 @media (min-width:821px){#av-apri{left:auto;right:18px;bottom:64px}}
 </style>
@@ -1066,8 +1098,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=69539210bd9f"></script>
-<script src="archivio.js?v=69539210bd9f"></script>
+<script src="config.js?v=6723ec6bc407"></script>
+<script src="archivio.js?v=6723ec6bc407"></script>
 <script>
 (function(){
 'use strict';
@@ -3557,7 +3589,7 @@ function avRisposta(domanda){
 
 /* voce: lettura della risposta e ascolto della domanda */
 function avVoce(t){
-  return String(t).replace(/[«»]/g, '').replace(/\+ (?=\d)/g, 'più ').replace(/− (?=\d)/g, 'meno ').replace(/·/g, ',').replace(/m²/g, 'metri quadri').replace(/S\.R\.L\./gi, 'S R L').replace(/\bROI\b/g, 'roi').replace(/\n+/g, '. ').replace(/\.\s*\./g, '.');
+  return String(t).replace(/\b1\.000\.000\b(\s*(€|euro))?/g, function(m, e){ return 'un milione' + (e ? ' di euro' : ''); }).replace(/\b(\d{1,3})\.000\.000\b(\s*(€|euro))?/g, function(m, n, e){ return n + ' milioni' + (e ? ' di euro' : ''); }).replace(/(\d)\s*€/g, '$1 euro').replace(/(\d)\s*%/g, '$1 per cento').replace(/\b(\d{1,3})\.000\b(?!\.)/g, '$1 mila').replace(/\s[–—-]\s/g, ', ').replace(/[()]/g, ', ').replace(/[«»]/g, '').replace(/\+ (?=\d)/g, 'più ').replace(/− (?=\d)/g, 'meno ').replace(/·/g, ',').replace(/m²/g, 'metri quadri').replace(/S\.R\.L\./gi, 'S R L').replace(/\bROI\b/g, 'roi').replace(/\n+/g, '. ').replace(/\.\s*\./g, '.').replace(/\s*,(\s*,)+/g, ',').replace(/\s+([,.])/g, '$1').replace(/,\s*\./g, '.');
 }
 /* La voce. Tre accortezze perché non resti mai muta:
    - si parla una frase alla volta (i browser troncano le letture lunghe);
@@ -3570,13 +3602,17 @@ function avParla(t, ripetuta){
   frasi.forEach(function(f){ var n = pezzi.length - 1; if (n >= 0 && (pezzi[n] + f).length < 170) pezzi[n] += f; else pezzi.push(f); });
   var id = AV.frase = {}, i = 0, partita = false;
   var voci = (ss.getVoices() || []).filter(function(v){ return /^it/i.test(v.lang || ''); });
-  var voce = voci.filter(function(v){ return /alice|federica|emma|google/i.test(v.name); })[0] || voci[0];
+  /* la voce migliore che il dispositivo ha: prima quelle di qualità alta scaricate nelle impostazioni, poi le italiane note */
+  var gradi = [/premium|enhanced|ottimizzat|migliorat|natural/i, /siri/i, /federica|alice|emma|luca|elsa|isabella|diego/i, /google/i];
+  var voce = voci.slice().sort(function(a, b){
+    function g(v){ for (var k = 0; k < gradi.length; k++) if (gradi[k].test(v.name)) return k; return gradi.length; }
+    return g(a) - g(b); })[0];
   function fine(){ if (AV.frase !== id) return; AV.frase = null; AV.parla = false; avStato(); setTimeout(avRiprendi, 250); }
   function prossima(){
     if (AV.frase !== id) return;
     if (i >= pezzi.length) return fine();
     var u = AV.u = new SpeechSynthesisUtterance(pezzi[i++]);
-    u.lang = 'it-IT'; u.rate = 1.06; u.volume = 1; if (voce) u.voice = voce;
+    u.lang = 'it-IT'; u.rate = 1; u.pitch = 1; u.volume = 1; if (voce) u.voice = voce;
     u.onstart = function(){ partita = true; if (AV.scritta != null) { AV.scritta = null; AV.muta = null; avDisegna(); } };
     u.onend = prossima; u.onerror = prossima;
     /* a ogni parola la sfera ha un piccolo sussulto, come se seguisse la voce */
@@ -3624,6 +3660,8 @@ function avStato(){
   var p = $('#av'), b = $('#av-mic'); if (!p) return;
   var s = AV.occupato ? 'pensa' : AV.ascolta ? 'ascolta' : AV.parla ? 'parla' : 'fermo';
   p.setAttribute('data-stato', s);
+  var d = $('#av-detto');
+  if (d) { var parola = { pensa:'Ci penso…', ascolta:'Ti ascolto', parla:'', fermo:'Tocca la sfera e parla' }[s]; if (parola) d.textContent = parola; d.classList.toggle('si', !!parola); }
   if (b) b.setAttribute('aria-label', { pensa:'Ci sto lavorando', ascolta:'Ti ascolto: tocca per fermare', parla:'Sto rispondendo: tocca per interrompere e parlare', fermo:'Tocca e parla' }[s]);
   var campo = $('#av-campo'); if (campo) campo.placeholder = AV.occupato ? 'Ci sto lavorando…' : 'Scrivi la domanda';
 }
@@ -3654,12 +3692,30 @@ function avErrorePonte(e){
   return { testo: m === 'accesso' ? 'Non riesco a farmi riconoscere: esci dall’app, rientra e riprova.' : 'In questo momento non riesco a collegarmi. Riprova tra poco.', incerta:true };
 }
 /* i dati dell'operazione aperta, in forma compatta, perché Gemini risponda su quello che c'è nell'app e non inventi */
-function avContesto(){
+function avTutte(){
+  var ops = window.GUSMEROLI_OPERAZIONI || [];
+  if (!ops.length) return '';
+  function e(n){ return Math.round(Number(n) || 0) + ' €'; }
+  var cap = 0, ric = 0;
+  var righe = ops.map(function(o){
+    cap += Number(o.capitale) || 0; ric += Number(o.ricavi) || 0;
+    var utile = (Number(o.ricavi) || 0) - (Number(o.capitale) || 0), q = (o.quota != null ? Number(o.quota) : 30) / 100;
+    return o.nome + ' | ' + (o.stato || '') + ' | ' + [o.fase, o.faseTitolo].filter(Boolean).join(': ') + ' | capitale ' + e(o.capitale) + ' | ricavi ' + e(o.ricavi) + ' | margine ' + e(utile) + ' | compenso Gusmeroli ' + Math.round(q * 100) + '% = ' + e(utile * q) +
+      ' | acquisto ' + (o.acquisto || 'da fissare') + ' | vendita ' + (o.vendita || 'da fissare') + ' | investitori: ' + (o.investitori || 'nessuno indicato');
+  });
+  return 'TUTTE LE OPERAZIONI IMMOBILIARI DI GUSMEROLI S.R.L. Ogni scheda operazione presente nell’app è un’operazione ATTIVA della società: sono ' + ops.length + ' in tutto. Se Marco chiede quante operazioni ha, quali sono, o un totale, rispondi da questo elenco, in qualunque pagina si trovi.\n' +
+    '(nome | stato | fase | capitale previsto | ricavi previsti | margine previsto | compenso | date | investitori)\n' + righe.join('\n') +
+    '\nTOTALI: capitale ' + e(cap) + ', ricavi ' + e(ric) + ', margine ' + e(ric - cap) + '.\n';
+}
+/* prima l'elenco di tutte le operazioni (vale in ogni pagina), poi il dettaglio della pagina aperta */
+function avContesto(){ var t = ''; try { t = avTutte(); } catch (x) {} return t + avContestoPagina(); }
+function avContestoPagina(){
   try {
-    if (soc()) return 'Area Società di Gusmeroli S.R.L. Documenti: ' + docValidi().slice(0, 80).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + (d.sotto ? '/' + d.sotto : '') + ')'; }).join('; ');
+    if (soc()) return 'PAGINA APERTA ORA: area Società di Gusmeroli S.R.L. (movimenti, prospetto, documenti societari). Documenti: ' + docValidi().slice(0, 80).map(function(d){ return d.titolo + ' (' + (d.categoria || '') + (d.sotto ? '/' + d.sotto : '') + ')'; }).join('; ');
     var op = S.op, p = previsione(), k = p.c, qg = quota(), righe = [];
     function r(t){ righe.push(t); }
     function e(n){ return Math.round(Number(n) || 0) + ' €'; }
+    r('PAGINA APERTA ORA: l’operazione ' + op.nome + ', sezione ' + ((location.hash || '#oggi').slice(1).split('/')[0] || 'oggi') + '. Di questa hai il dettaglio completo qui sotto; delle altre hai i numeri di piano dell’elenco sopra.');
     r('OPERAZIONE: ' + op.nome + ' (' + [op.citta, op.zona].filter(Boolean).join(', ') + '), stato: ' + (op.stato || '') + '. ' + (op.descrizione || ''));
     r('NUMERI: ricavi attesi ' + e(p.ric) + ' (piano ' + e(op.rivendita) + '); costi complessivi previsti ' + e(p.costo) + ' (piano ' + e(p.tot) + '); margine atteso ' + e(p.atteso) + ' (piano ' + e(p.piano) + '); ROI ' + pct(p.costo ? p.atteso / p.costo : 0) +
       '; compenso di gestione ' + Math.round(qg * 100) + '% = ' + e(p.atteso * qg) + '; utile alle proprietarie ' + e(p.atteso * (1 - qg)) + '; capitale versato ' + e(k.versato) + '; spese pagate ' + e(k.pagato) + '; spese da pagare ' + e(k.daPagare) +
@@ -3828,13 +3884,14 @@ function avApri(){
       h('button', { type:'button', class:'av-x', 'aria-label':'Chiudi l’assistente', onclick:function(){ avChiudi(); } }, '×'),
       h('div', { class:'av-corpo', id:'av-corpo', 'aria-live':'polite' }),
       h('button', { type:'button', id:'av-mic', class:'av-sfera', onclick:avAscolta }, h('i'), h('i'), h('i'), h('b'), h('b')),
+      h('span', { class:'av-detto', id:'av-detto', 'aria-hidden':'true' }),
       h('form', { class:'av-riga', onsubmit:function(ev){ ev.preventDefault(); avSblocca(); AV.aVoce = false; avChiedi($('#av-campo').value); } },
         h('input', { id:'av-campo', type:'text', enterkeyhint:'send', autocomplete:'off', autocapitalize:'sentences', 'aria-label':'Domanda' })),
       h('button', { type:'button', class:'av-tasto', 'aria-label':'Scrivi invece di parlare', onclick:function(){ avSblocca(); AV.aVoce = false; avScrivi(); } }, tasti));
     document.body.appendChild(p);
     if (window.visualViewport) { visualViewport.addEventListener('resize', avTastiera); visualViewport.addEventListener('scroll', avTastiera); }
   }
-  AV.aperto = true; p.hidden = false; p.classList.remove('scrive'); $('#av-apri').hidden = true;
+  clearTimeout(AV.esce); AV.aperto = true; p.hidden = false; p.classList.remove('scrive', 'esce'); $('#av-apri').hidden = true;
   /* la conversazione resta in memoria anche se chiudi e riapri: riparte da zero dopo mezz'ora di silenzio o cambiando operazione */
   var chi = S.op ? S.op.id : '';
   if (AV.dove !== chi || Date.now() - (AV.ultima || 0) > 30 * 60000) AV.storia = [];
@@ -3847,7 +3904,7 @@ function avChiudi(lasciaVoce){
   AV.aperto = false; AV.aVoce = false;
   if (AV.ric) { try { AV.ric.abort(); } catch (e) {} }
   if (!lasciaVoce) avZitto(); else { AV.parla = false; }
-  if (p) { p.hidden = true; p.style.bottom = ''; p.style.maxHeight = ''; }
+  if (p && !p.hidden) { p.classList.add('esce'); clearTimeout(AV.esce); AV.esce = setTimeout(function(){ p.hidden = true; p.classList.remove('esce'); p.style.bottom = ''; }, 450); }
   avBottone();
 }
 /* il pulsante c'è solo per il gestore, dentro un'operazione aperta */
@@ -3944,7 +4001,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '69539210bd9f';
+  var V = '6723ec6bc407';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
