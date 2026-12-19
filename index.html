@@ -1098,8 +1098,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=9d519a558222"></script>
-<script src="archivio.js?v=9d519a558222"></script>
+<script src="config.js?v=4699dd8bf81e"></script>
+<script src="archivio.js?v=4699dd8bf81e"></script>
 <script>
 (function(){
 'use strict';
@@ -3798,7 +3798,7 @@ function avTutte(){
     return o.nome + ' | ' + (o.stato || '') + ' | ' + [o.fase, o.faseTitolo].filter(Boolean).join(': ') + ' | capitale ' + e(o.capitale) + ' | ricavi ' + e(o.ricavi) + ' | margine ' + e(utile) + ' | compenso Gusmeroli ' + Math.round(q * 100) + '% = ' + e(utile * q) +
       ' | acquisto ' + (o.acquisto || 'da fissare') + ' | vendita ' + (o.vendita || 'da fissare') + ' | investitori: ' + (o.investitori || 'nessuno indicato');
   });
-  return 'TUTTE LE OPERAZIONI IMMOBILIARI DI GUSMEROLI S.R.L. Ogni scheda operazione presente nell’app è un’operazione ATTIVA della società: sono ' + ops.length + ' in tutto. Se Marco chiede quante operazioni ha, quali sono, o un totale, rispondi da questo elenco, in qualunque pagina si trovi.\n' +
+  return 'TUTTE LE OPERAZIONI IMMOBILIARI DI GUSMEROLI S.R.L. Ogni scheda operazione presente nell’app è un’operazione ATTIVA della società: sono ' + ops.length + ' in tutto (' + ops.map(function(o){ return o.nome; }).join(', ') + '). Marco le chiama anche cantieri, immobili, case o affari: sono la stessa cosa. Se chiede quante operazioni o cantieri ha, quali sono, o un totale, rispondi da questo elenco nominandole una per una, in qualunque pagina si trovi. I documenti non c’entrano con queste domande.\n' +
     '(nome | stato | fase | capitale previsto | ricavi previsti | margine previsto | compenso | date | investitori)\n' + righe.join('\n') +
     '\nTOTALI: capitale ' + e(cap) + ', ricavi ' + e(ric) + ', margine ' + e(ric - cap) + '.\n';
 }
@@ -3829,6 +3829,11 @@ function avContestoPagina(){
     r('FASI (id | titolo | inizio | fine | stato):\n' + S.fasi.map(function(f){ return f.id + ' | ' + f.titolo + ' | ' + (f.inizio || '') + ' | ' + (f.fine || '') + ' | ' + (f.stato || ''); }).join('\n'));
     r('ATTIVITÀ (id | fase | titolo | scadenza | chi | stato):\n' + S.azioni.map(function(a){ return a.id + ' | ' + (a.fase || '') + ' | ' + a.titolo + ' | ' + (a.scadenza || '') + ' | ' + (a.chi || '') + ' | ' + (a.stato || ''); }).join('\n'));
     if (S.lavori.length) r('LAVORAZIONI (titolo | impresa | inizio | fine | avanzamento):\n' + S.lavori.map(function(l){ return l.titolo + ' | ' + (l.impresa || '') + ' | ' + (l.inizio || '') + ' | ' + (l.fine || '') + ' | ' + (Number(l.avanzamento) || 0) + '%'; }).join('\n'));
+    if (S.cassa.length && parti().length) r('VERSAMENTI SOCIETÀ PER SOCIETÀ (oggi è ' + oggi() + '). Per ogni società: quanto ha già versato e, in ordine di data, cosa deve ancora versare. Se Marco chiede quanto deve pagare una società, digli il prossimo versamento con data e importo, poi i successivi, poi il totale che le resta:\n' + parti().map(function(x){
+      var q = (Number(x.quota) || 0) / 100, resta = 0;
+      var poi = S.cassa.filter(function(t){ return t.stato !== 'versato'; }).slice().sort(function(a, b){ return String(a.data || '9999').localeCompare(String(b.data || '9999')); }).map(function(t){
+        var imp = (Number(t.importo) || 0) * q; resta += imp; return t.titolo + ' entro ' + (t.data || 'data da fissare') + (t.data && t.data < oggi() ? ' (SCADUTO)' : '') + ': ' + e(imp); });
+      return x.nome + ' (' + (x.quota || 0) + '%): già versati ' + e(k.perSoc[x.id] || 0) + '; da versare: ' + (poi.length ? poi.join('; ') + '; totale ancora da versare ' + e(resta) : 'niente') + '.'; }).join('\n'));
     if (S.cassa.length) r('VERSAMENTI IN PROGRAMMA (titolo | data | importo totale | stato):\n' + S.cassa.map(function(t){ return t.titolo + ' | ' + (t.data || '') + ' | ' + e(t.importo) + ' | ' + (t.stato || ''); }).join('\n'));
     if (S.mov.length) r('MOVIMENTI REGISTRATI (tipo | data | descrizione | fornitore o società | importo | stato | voce | scadenza):\n' + S.mov.slice(0, 60).map(function(m){
       return (m.tipo === 'versamento' ? 'versamento' : 'spesa') + ' | ' + (m.data || '') + ' | ' + (m.descrizione || '') + ' | ' + (m.controparte || nomeParte(m.societa) || '') + ' | ' + e(m.importo) + ' | ' + (m.stato || '') + ' | ' + (m.voce || '') + ' | ' + (m.scadenza || ''); }).join('\n'));
@@ -3874,7 +3879,7 @@ function avEseguiApp(a){
 function avRemoto(giro, corpo, riserva){
   var buona = riserva && !riserva.incerta;
   AV.occupato = true; avDisegna(); avStato(); avSuono();
-  return avChiama(corpo, buona ? 8000 : 25000).then(avDaPonte, function(e){ if (window.console) console.error(e); return buona ? riserva : avErrorePonte(e); }).then(function(r){
+  return avChiama(corpo, buona ? 12000 : 25000).then(avDaPonte, function(e){ if (window.console) console.error(e); return buona ? riserva : avErrorePonte(e); }).then(function(r){
     giro.r = r; AV.occupato = false; avDisegna(); avStato();
     avParla(r.testo + (r.attesa ? ' Dimmi conferma, oppure annulla.' : ''));
   });
@@ -3941,12 +3946,15 @@ function avChiedi(testo){
   try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
   /* cambia sezione e resta acceso: si continua a parlare mentre si guarda la pagina */
   if (r.apri) { vai(r.apri); AV.storia.push({ q:testo, r:{ testo:'Ho aperto la sezione ' + r.apri + '.' } }); avDisegna(); avParla(r.testo); return; }
-  var comando = AV_PONTE_RE.test(q), pronta = !r.incerta && ((r.docs && r.docs.length) || r.vai);
+  /* le regole locali rispondono da sole soltanto quando chiedi espressamente un documento («trova…», «apri…», «dov'è…»):
+     tutto il resto è una domanda, e le domande vanno a Gemini */
+  var chiedeDoc = /\b(trova|trovami|cerca|cercami|apri|aprimi|dammi|mandami|dov e|dove trovo|dove sta|dove sono|pdf)\b/.test(q) && !/\b(quant[aeio]|quando|perche|come mai|chi)\b/.test(q);
+  var comando = AV_PONTE_RE.test(q), pronta = chiedeDoc && !r.incerta && r.docs && r.docs.length;
   if (avPonte() && !pronta) {
     var prima = AV.storia.slice(-10).map(function(x){ return { q:x.q, r:x.r.testo, memo:x.r.memo || '' }; });
     var giro = { q:testo, r:{ testo:'Ci penso…', inCorso:true } };
     AV.storia.push(giro); if (AV.storia.length > 40) AV.storia.shift();
-    return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() }, comando ? null : r);
+    return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() }, comando || (r.docs && r.docs.length) || r.vai ? null : r);
   }
   if (comando && r.incerta) r = { testo:'Questo comando ha bisogno del collegamento a Gemini, che ora non è attivo. Per ora rispondo sui dati dell’operazione.' };
   AV.storia.push({ q:testo, r:r }); if (AV.storia.length > 40) AV.storia.shift();
@@ -4123,7 +4131,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '9d519a558222';
+  var V = '4699dd8bf81e';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
