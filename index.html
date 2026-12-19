@@ -1026,8 +1026,8 @@ body.vetro .task:last-child{border-bottom:0}
 <dialog id="lb"><div class="lb-bar"><div class="lb-tit" id="lb-tit"></div><a class="pd-btn" id="lb-dl" data-scarica target="_blank" rel="noopener">Scarica</a><button class="pd-btn" id="lb-close" type="button">Chiudi</button></div><div class="lb-scena"><img id="lb-img" alt=""><button class="lb-freccia" id="lb-prec" type="button" aria-label="Immagine precedente">‹</button><button class="lb-freccia" id="lb-succ" type="button" aria-label="Immagine successiva">›</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=76f7cc311499"></script>
-<script src="archivio.js?v=76f7cc311499"></script>
+<script src="config.js?v=163044d4ad93"></script>
+<script src="archivio.js?v=163044d4ad93"></script>
 <script>
 (function(){
 'use strict';
@@ -3519,29 +3519,58 @@ function avRisposta(domanda){
 function avVoce(t){
   return String(t).replace(/[«»]/g, '').replace(/\+ (?=\d)/g, 'più ').replace(/− (?=\d)/g, 'meno ').replace(/·/g, ',').replace(/m²/g, 'metri quadri').replace(/S\.R\.L\./gi, 'S R L').replace(/\bROI\b/g, 'roi').replace(/\n+/g, '. ').replace(/\.\s*\./g, '.');
 }
-function avParla(t){
+/* La voce. Tre accortezze perché non resti mai muta:
+   - si parla una frase alla volta (i browser troncano le letture lunghe);
+   - non si chiama «cancel» subito prima di parlare (su iPhone fa saltare la frase);
+   - se dopo due secondi e mezzo la voce non è partita, la risposta compare scritta e un tocco sulla sfera la rilegge. */
+function avParla(t, ripetuta){
   var ss = window.speechSynthesis;
   if (!ss || !window.SpeechSynthesisUtterance) return setTimeout(avRiprendi, 400);
-  try {
-    ss.cancel();
-    var u = new SpeechSynthesisUtterance(avVoce(t)), voci = (ss.getVoices() || []).filter(function(v){ return /^it/i.test(v.lang || ''); });
-    u.lang = 'it-IT'; u.rate = 1.03;
-    if (voci.length) u.voice = voci.filter(function(v){ return /alice|federica|emma|google/i.test(v.name); })[0] || voci[0];
-    var fine = function(){ if (AV.frase !== u) return; AV.frase = null; AV.parla = false; avStato(); setTimeout(avRiprendi, 250); };
-    u.onend = fine; u.onerror = fine;
+  var pezzi = [], frasi = avVoce(t).match(/[^.!?]+[.!?]*\s*/g) || [avVoce(t)];
+  frasi.forEach(function(f){ var n = pezzi.length - 1; if (n >= 0 && (pezzi[n] + f).length < 170) pezzi[n] += f; else pezzi.push(f); });
+  var id = AV.frase = {}, i = 0, partita = false;
+  var voci = (ss.getVoices() || []).filter(function(v){ return /^it/i.test(v.lang || ''); });
+  var voce = voci.filter(function(v){ return /alice|federica|emma|google/i.test(v.name); })[0] || voci[0];
+  function fine(){ if (AV.frase !== id) return; AV.frase = null; AV.parla = false; avStato(); setTimeout(avRiprendi, 250); }
+  function prossima(){
+    if (AV.frase !== id) return;
+    if (i >= pezzi.length) return fine();
+    var u = AV.u = new SpeechSynthesisUtterance(pezzi[i++]);
+    u.lang = 'it-IT'; u.rate = 1.06; u.volume = 1; if (voce) u.voice = voce;
+    u.onstart = function(){ partita = true; if (AV.scritta != null) { AV.scritta = null; AV.muta = null; avDisegna(); } };
+    u.onend = prossima; u.onerror = prossima;
     /* a ogni parola la sfera ha un piccolo sussulto, come se seguisse la voce */
     u.onboundary = function(){ var b = $('#av-mic'); if (!b) return; b.style.setProperty('--colpo', '.07'); setTimeout(function(){ b.style.setProperty('--colpo', '0'); }, 110); };
-    AV.frase = u; AV.parla = true; avStato();
-    ss.speak(u);
-  } catch (e) { AV.parla = false; avStato(); }
+    try { ss.speak(u); } catch (e) { fine(); }
+  }
+  AV.parla = true; avStato();
+  if (ss.speaking || ss.pending) { try { ss.cancel(); } catch (e) {} setTimeout(prossima, 140); }
+  else { try { ss.resume(); } catch (e) {} prossima(); }
+  setTimeout(function(){
+    if (AV.frase !== id || partita) return;
+    AV.muta = ripetuta ? null : t; AV.scritta = t; avDisegna(ripetuta ? 'Qui la voce non parte: controlla il volume e il tasto silenzioso del telefono.' : 'Tocca la sfera per sentire la risposta.');
+    if (ripetuta) fine();
+  }, 2500);
 }
-function avZitto(){ AV.frase = null; AV.parla = false; if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} } }
+/* un suono breve: «ho capito, ci penso». Serve anche a tenere sveglio l'audio del telefono */
+function avSuono(){
+  try {
+    var c = AV.ctx; if (!c) return;
+    if (c.state === 'suspended') c.resume();
+    var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(930, t + .13);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.1, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .22);
+  } catch (e) {}
+}
+function avZitto(){ AV.frase = null; AV.parla = false; AV.muta = null; AV.scritta = null; if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} } }
 /* sessione a voce: finita la risposta il microfono si riaccende da solo, finché rispondi; col silenzio va in pausa */
 function avRiprendi(){ if (AV.aperto && AV.aVoce && !AV.ascolta && !AV.occupato) avAscolta(true); }
 /* l'iPhone lascia parlare la pagina solo dopo un tocco: al primo tocco pronuncio una frase vuota, da lì in poi la voce è libera */
 function avSblocca(){
   if (AV.sbloccato || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
   AV.sbloccato = true;
+  try { var C = window.AudioContext || window.webkitAudioContext; if (C) { AV.ctx = new C(); AV.ctx.resume(); } } catch (e) {}
   try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'it-IT'; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) {}
 }
 function avIcona(){ var s = sv('svg', { class:'av-i', viewBox:'0 0 24 24', 'aria-hidden':'true' }); s.appendChild(sv('path', { d:AV_MIC })); return s; }
@@ -3558,13 +3587,15 @@ function avStato(){
    e le domande che le regole non capiscono. L'indirizzo del ponte sta in config.js (voce «assistente»). */
 var AV_PONTE_RE = /\b(drive|cartell|mail|email|posta|messagg|scriv|rispond|mand[aoi]\b|invi[ao]\b|inoltr|spost|rinomin|salva|allegat|copia\b|leggi|leggimi|riassumi|google|segna|aggiung|registr|inserisc|annota|pubblica|metti)/;
 function avPonte(){ return (window.GUSMEROLI_CONFIG || {}).assistente || ''; }
-function avChiama(corpo){
+function avChiama(corpo, attesa){
+  var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function(){ ctl.abort(); }, attesa || 25000) : 0;
   return (window.GUSMEROLI_GETTONE ? window.GUSMEROLI_GETTONE() : Promise.resolve('')).then(function(g){
     if (!g) throw new Error('accesso');
     corpo.gettone = g;
     /* corpo come testo semplice: così il browser non fa la richiesta di controllo che Apps Script non sa gestire */
-    return fetch(avPonte(), { method:'POST', body:JSON.stringify(corpo), redirect:'follow' });
-  }).then(function(r){ if (!r.ok) throw new Error('ponte ' + r.status); return r.json(); });
+    return fetch(avPonte(), { method:'POST', body:JSON.stringify(corpo), redirect:'follow', signal: ctl ? ctl.signal : undefined });
+  }).then(function(r){ if (!r.ok) throw new Error('ponte ' + r.status); return r.json(); })
+    .then(function(d){ clearTimeout(t); if (d && d.errore && !d.testo) throw new Error(d.errore); return d; }, function(e){ clearTimeout(t); throw e; });
 }
 function avDaPonte(d){
   d = d || {};
@@ -3625,9 +3656,11 @@ function avEseguiApp(a){
   }
   return Promise.reject(new Error('azione sconosciuta'));
 }
-function avRemoto(giro, corpo){
-  AV.occupato = true; avDisegna(); avStato();
-  return avChiama(corpo).then(avDaPonte, avErrorePonte).then(function(r){
+/* riserva = la risposta delle regole locali: se Gemini tarda o non risponde, si usa quella invece di restare in silenzio */
+function avRemoto(giro, corpo, riserva){
+  var buona = riserva && !riserva.incerta;
+  AV.occupato = true; avDisegna(); avStato(); avSuono();
+  return avChiama(corpo, buona ? 8000 : 25000).then(avDaPonte, function(e){ if (window.console) console.error(e); return buona ? riserva : avErrorePonte(e); }).then(function(r){
     giro.r = r; AV.occupato = false; avDisegna(); avStato();
     avParla(r.testo + (r.attesa ? ' Dimmi conferma, oppure annulla.' : ''));
   });
@@ -3656,7 +3689,7 @@ function avDisegna(nota){
   var x = AV.storia[AV.storia.length - 1], r = x && !x.r.inCorso ? x.r : null, parla = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
   corpo.replaceChildren();
   if (r) appendAll(corpo, [
-    parla ? null : h('p', { class:'av-r' }, r.testo),
+    parla && AV.scritta == null ? null : h('p', { class:'av-r' }, AV.scritta || r.testo),
     r.docs && r.docs.length ? h('div', { class:'av-docs' }, r.docs.slice(0, 6).map(pulsanteDoc)) : null,
     r.link && r.link.length ? h('div', { class:'av-docs' }, r.link.slice(0, 6).map(function(e){
       return h('a', { class:'av-link', href:e.link, target:'_blank', rel:'noopener' }, h('small', {}, e.tipo === 'mail' ? 'Mail' : e.tipo === 'cartella' ? 'Cartella' : 'File'), h('span', {}, e.nome)); })) : null,
@@ -3684,12 +3717,12 @@ function avChiedi(testo){
   var r;
   try { r = avRisposta(testo); } catch (e) { if (window.console) console.error(e); r = { testo:'Su questa domanda mi sono inceppato. Riprova con altre parole.', incerta:true }; }
   if (r.apri) { AV.aVoce = false; avParla(r.testo); avChiudi(true); vai(r.apri); return; }
-  var comando = AV_PONTE_RE.test(q);
-  if ((comando || r.incerta) && avPonte()) {
+  var comando = AV_PONTE_RE.test(q), pronta = !r.incerta && ((r.docs && r.docs.length) || r.vai);
+  if (avPonte() && !pronta) {
     var prima = AV.storia.slice(-6).map(function(x){ return { q:x.q, r:x.r.testo, memo:x.r.memo || '' }; });
     var giro = { q:testo, r:{ testo:'Ci penso…', inCorso:true } };
     AV.storia.push(giro); if (AV.storia.length > 40) AV.storia.shift();
-    return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() });
+    return avRemoto(giro, { domanda:testo, storia:prima, contesto:avContesto() }, comando ? null : r);
   }
   if (comando && r.incerta) r = { testo:'Questo comando ha bisogno del collegamento a Gemini, che ora non è attivo. Per ora rispondo sui dati dell’operazione.' };
   AV.storia.push({ q:testo, r:r }); if (AV.storia.length > 40) AV.storia.shift();
@@ -3701,6 +3734,7 @@ function avAscolta(daSolo){
   daSolo = daSolo === true;
   if (AV.occupato) return;
   if (!daSolo && AV.ascolta && AV.ric) { AV.aVoce = false; try { AV.ric.stop(); } catch (e) {} return; }
+  if (!daSolo && AV.muta) { var daDire = AV.muta; avSblocca(); AV.muta = null; AV.frase = null; return avParla(daDire, true); }
   if (!daSolo) { avZitto(); avSblocca(); }
   if (!R) { AV.aVoce = false; if (!daSolo) { avScrivi('Qui il microfono dell’app non è disponibile: tocca il microfono sulla tastiera, parla e premi Invio.'); } return; }
   var r = AV.ric = new R(), finale = '';
@@ -3860,7 +3894,7 @@ avvia();
 </script>
 <script>
 (function(){
-  var V = '76f7cc311499';
+  var V = '163044d4ad93';
   function controlla(){
     fetch('versione.txt?t=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
